@@ -31,6 +31,10 @@ const (
 	// behalf itself, such as by posting under their name. Without it, core
 	// includes the author in the message text and leaves author unset.
 	BackendFeature_BACKEND_FEATURE_AUTHOR BackendFeature = 1
+	// The backend can send replies. Without it, core leaves reply_to unset on
+	// its requests. Backends set the message IDs on chat events, and say what a
+	// message replies to, whether or not they have this.
+	BackendFeature_BACKEND_FEATURE_REPLY BackendFeature = 2
 )
 
 // Enum value maps for BackendFeature.
@@ -38,10 +42,12 @@ var (
 	BackendFeature_name = map[int32]string{
 		0: "BACKEND_FEATURE_UNSPECIFIED",
 		1: "BACKEND_FEATURE_AUTHOR",
+		2: "BACKEND_FEATURE_REPLY",
 	}
 	BackendFeature_value = map[string]int32{
 		"BACKEND_FEATURE_UNSPECIFIED": 0,
 		"BACKEND_FEATURE_AUTHOR":      1,
+		"BACKEND_FEATURE_REPLY":       2,
 	}
 )
 
@@ -72,6 +78,64 @@ func (BackendFeature) EnumDescriptor() ([]byte, []int) {
 	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{0}
 }
 
+// ReplyTarget is the message a request replies to. It is only set for backends
+// with BACKEND_FEATURE_REPLY. See BackendFeature.
+type ReplyTarget struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The message's ID on the backend, or empty if the backend has no copy of it
+	// in the channel or conversation being sent to.
+	MessageId string `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	// Who wrote the message, if core knows. Backends never see seabird IDs, so
+	// only display_name is set.
+	Author        *User `protobuf:"bytes,2,opt,name=author,proto3" json:"author,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReplyTarget) Reset() {
+	*x = ReplyTarget{}
+	mi := &file_seabird_chat_ingest_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReplyTarget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReplyTarget) ProtoMessage() {}
+
+func (x *ReplyTarget) ProtoReflect() protoreflect.Message {
+	mi := &file_seabird_chat_ingest_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReplyTarget.ProtoReflect.Descriptor instead.
+func (*ReplyTarget) Descriptor() ([]byte, []int) {
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ReplyTarget) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
+
+func (x *ReplyTarget) GetAuthor() *User {
+	if x != nil {
+		return x.Author
+	}
+	return nil
+}
+
 // PerformActionRequest is often known as /me. Either SuccessChatEvent or
 // FailedChatEvent SHOULD be returned in response if possible. The
 // PerformActionEvent written to the chat backend's connection MUST NOT also be
@@ -86,15 +150,16 @@ type PerformActionChatRequest struct {
 	// BACKEND_FEATURE_AUTHOR. See BackendFeature. Backends never see seabird
 	// IDs, so only the author's display_name and their backend's type and
 	// display_name are set.
-	Author        *User    `protobuf:"bytes,5,opt,name=author,proto3" json:"author,omitempty"`
-	AuthorBackend *Backend `protobuf:"bytes,6,opt,name=author_backend,json=authorBackend,proto3" json:"author_backend,omitempty"`
+	Author        *User        `protobuf:"bytes,5,opt,name=author,proto3" json:"author,omitempty"`
+	AuthorBackend *Backend     `protobuf:"bytes,6,opt,name=author_backend,json=authorBackend,proto3" json:"author_backend,omitempty"`
+	ReplyTo       *ReplyTarget `protobuf:"bytes,7,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PerformActionChatRequest) Reset() {
 	*x = PerformActionChatRequest{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[0]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -106,7 +171,7 @@ func (x *PerformActionChatRequest) String() string {
 func (*PerformActionChatRequest) ProtoMessage() {}
 
 func (x *PerformActionChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[0]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -119,7 +184,7 @@ func (x *PerformActionChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PerformActionChatRequest.ProtoReflect.Descriptor instead.
 func (*PerformActionChatRequest) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{0}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *PerformActionChatRequest) GetChannelId() string {
@@ -164,6 +229,13 @@ func (x *PerformActionChatRequest) GetAuthorBackend() *Backend {
 	return nil
 }
 
+func (x *PerformActionChatRequest) GetReplyTo() *ReplyTarget {
+	if x != nil {
+		return x.ReplyTo
+	}
+	return nil
+}
+
 // PerformPrivateActionRequest is often known as /me. Either SuccessChatEvent or
 // FailedChatEvent SHOULD be returned in response if possible. The
 // PerformActionEvent written to the chat backend's connection MUST NOT also be
@@ -174,13 +246,14 @@ type PerformPrivateActionChatRequest struct {
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,4,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
 	Tags          map[string]string      `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	ReplyTo       *ReplyTarget           `protobuf:"bytes,5,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PerformPrivateActionChatRequest) Reset() {
 	*x = PerformPrivateActionChatRequest{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[1]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -192,7 +265,7 @@ func (x *PerformPrivateActionChatRequest) String() string {
 func (*PerformPrivateActionChatRequest) ProtoMessage() {}
 
 func (x *PerformPrivateActionChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[1]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -205,7 +278,7 @@ func (x *PerformPrivateActionChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PerformPrivateActionChatRequest.ProtoReflect.Descriptor instead.
 func (*PerformPrivateActionChatRequest) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{1}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *PerformPrivateActionChatRequest) GetUserId() string {
@@ -236,6 +309,13 @@ func (x *PerformPrivateActionChatRequest) GetTags() map[string]string {
 	return nil
 }
 
+func (x *PerformPrivateActionChatRequest) GetReplyTo() *ReplyTarget {
+	if x != nil {
+		return x.ReplyTo
+	}
+	return nil
+}
+
 // SendMessageChatRequest requests for a message to be sent to a given channel.
 // Either SuccessChatEvent or FailedChatEvent SHOULD be returned in response if
 // possible. The MessageEvent written to the chat backend's connection MUST NOT
@@ -250,15 +330,16 @@ type SendMessageChatRequest struct {
 	// BACKEND_FEATURE_AUTHOR. See BackendFeature. Backends never see seabird
 	// IDs, so only the author's display_name and their backend's type and
 	// display_name are set.
-	Author        *User    `protobuf:"bytes,5,opt,name=author,proto3" json:"author,omitempty"`
-	AuthorBackend *Backend `protobuf:"bytes,6,opt,name=author_backend,json=authorBackend,proto3" json:"author_backend,omitempty"`
+	Author        *User        `protobuf:"bytes,5,opt,name=author,proto3" json:"author,omitempty"`
+	AuthorBackend *Backend     `protobuf:"bytes,6,opt,name=author_backend,json=authorBackend,proto3" json:"author_backend,omitempty"`
+	ReplyTo       *ReplyTarget `protobuf:"bytes,7,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SendMessageChatRequest) Reset() {
 	*x = SendMessageChatRequest{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[2]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -270,7 +351,7 @@ func (x *SendMessageChatRequest) String() string {
 func (*SendMessageChatRequest) ProtoMessage() {}
 
 func (x *SendMessageChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[2]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -283,7 +364,7 @@ func (x *SendMessageChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendMessageChatRequest.ProtoReflect.Descriptor instead.
 func (*SendMessageChatRequest) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{2}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *SendMessageChatRequest) GetChannelId() string {
@@ -328,6 +409,13 @@ func (x *SendMessageChatRequest) GetAuthorBackend() *Backend {
 	return nil
 }
 
+func (x *SendMessageChatRequest) GetReplyTo() *ReplyTarget {
+	if x != nil {
+		return x.ReplyTo
+	}
+	return nil
+}
+
 // SendPrivateMessageChatRequest requests for a message to be sent to a given
 // user. Either SuccessChatEvent or FailedChatEvent SHOULD be returned in
 // response if possible. The PrivateMessageEvent written to the chat backend's
@@ -338,13 +426,14 @@ type SendPrivateMessageChatRequest struct {
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,4,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
 	Tags          map[string]string      `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	ReplyTo       *ReplyTarget           `protobuf:"bytes,5,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SendPrivateMessageChatRequest) Reset() {
 	*x = SendPrivateMessageChatRequest{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[3]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -356,7 +445,7 @@ func (x *SendPrivateMessageChatRequest) String() string {
 func (*SendPrivateMessageChatRequest) ProtoMessage() {}
 
 func (x *SendPrivateMessageChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[3]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -369,7 +458,7 @@ func (x *SendPrivateMessageChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendPrivateMessageChatRequest.ProtoReflect.Descriptor instead.
 func (*SendPrivateMessageChatRequest) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{3}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *SendPrivateMessageChatRequest) GetUserId() string {
@@ -400,6 +489,13 @@ func (x *SendPrivateMessageChatRequest) GetTags() map[string]string {
 	return nil
 }
 
+func (x *SendPrivateMessageChatRequest) GetReplyTo() *ReplyTarget {
+	if x != nil {
+		return x.ReplyTo
+	}
+	return nil
+}
+
 // JoinChannelChatRequest requests for the bot to join a channel with the given
 // name. Either JoinChannelEvent or FailedChatEvent SHOULD be returned in
 // response if possible.
@@ -413,7 +509,7 @@ type JoinChannelChatRequest struct {
 
 func (x *JoinChannelChatRequest) Reset() {
 	*x = JoinChannelChatRequest{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[4]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -425,7 +521,7 @@ func (x *JoinChannelChatRequest) String() string {
 func (*JoinChannelChatRequest) ProtoMessage() {}
 
 func (x *JoinChannelChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[4]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -438,7 +534,7 @@ func (x *JoinChannelChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinChannelChatRequest.ProtoReflect.Descriptor instead.
 func (*JoinChannelChatRequest) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{4}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *JoinChannelChatRequest) GetChannelName() string {
@@ -468,7 +564,7 @@ type LeaveChannelChatRequest struct {
 
 func (x *LeaveChannelChatRequest) Reset() {
 	*x = LeaveChannelChatRequest{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[5]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -480,7 +576,7 @@ func (x *LeaveChannelChatRequest) String() string {
 func (*LeaveChannelChatRequest) ProtoMessage() {}
 
 func (x *LeaveChannelChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[5]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -493,7 +589,7 @@ func (x *LeaveChannelChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveChannelChatRequest.ProtoReflect.Descriptor instead.
 func (*LeaveChannelChatRequest) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{5}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *LeaveChannelChatRequest) GetChannelId() string {
@@ -524,7 +620,7 @@ type UpdateChannelInfoChatRequest struct {
 
 func (x *UpdateChannelInfoChatRequest) Reset() {
 	*x = UpdateChannelInfoChatRequest{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[6]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -536,7 +632,7 @@ func (x *UpdateChannelInfoChatRequest) String() string {
 func (*UpdateChannelInfoChatRequest) ProtoMessage() {}
 
 func (x *UpdateChannelInfoChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[6]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -549,7 +645,7 @@ func (x *UpdateChannelInfoChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateChannelInfoChatRequest.ProtoReflect.Descriptor instead.
 func (*UpdateChannelInfoChatRequest) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{6}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *UpdateChannelInfoChatRequest) GetChannelId() string {
@@ -583,7 +679,7 @@ type MetadataChatRequest struct {
 
 func (x *MetadataChatRequest) Reset() {
 	*x = MetadataChatRequest{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[7]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -595,7 +691,7 @@ func (x *MetadataChatRequest) String() string {
 func (*MetadataChatRequest) ProtoMessage() {}
 
 func (x *MetadataChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[7]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -608,7 +704,7 @@ func (x *MetadataChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MetadataChatRequest.ProtoReflect.Descriptor instead.
 func (*MetadataChatRequest) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{7}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{8}
 }
 
 // Each ChatRequest has an ID (which can be attached to requests coming from
@@ -637,7 +733,7 @@ type ChatRequest struct {
 
 func (x *ChatRequest) Reset() {
 	*x = ChatRequest{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[8]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -649,7 +745,7 @@ func (x *ChatRequest) String() string {
 func (*ChatRequest) ProtoMessage() {}
 
 func (x *ChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[8]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -662,7 +758,7 @@ func (x *ChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatRequest.ProtoReflect.Descriptor instead.
 func (*ChatRequest) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{8}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ChatRequest) GetId() string {
@@ -823,7 +919,7 @@ type HelloChatEvent struct {
 
 func (x *HelloChatEvent) Reset() {
 	*x = HelloChatEvent{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[9]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -835,7 +931,7 @@ func (x *HelloChatEvent) String() string {
 func (*HelloChatEvent) ProtoMessage() {}
 
 func (x *HelloChatEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[9]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -848,7 +944,7 @@ func (x *HelloChatEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloChatEvent.ProtoReflect.Descriptor instead.
 func (*HelloChatEvent) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{9}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *HelloChatEvent) GetBackendInfo() *HelloChatEvent_Backend {
@@ -869,14 +965,18 @@ func (x *HelloChatEvent) GetFeatures() []BackendFeature {
 // has succeeded. Note that most requests have explicit associated Events, so
 // this should only be used in absence of a matching event.
 type SuccessChatEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// For requests that send a message, the IDs the chat service gave it, if the
+	// backend knows them. A message sent in several parts lists each one in the
+	// order they were sent, and replies are made to the first.
+	MessageIds    []string `protobuf:"bytes,1,rep,name=message_ids,json=messageIds,proto3" json:"message_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SuccessChatEvent) Reset() {
 	*x = SuccessChatEvent{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[10]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -888,7 +988,7 @@ func (x *SuccessChatEvent) String() string {
 func (*SuccessChatEvent) ProtoMessage() {}
 
 func (x *SuccessChatEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[10]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -901,7 +1001,14 @@ func (x *SuccessChatEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuccessChatEvent.ProtoReflect.Descriptor instead.
 func (*SuccessChatEvent) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{10}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *SuccessChatEvent) GetMessageIds() []string {
+	if x != nil {
+		return x.MessageIds
+	}
+	return nil
 }
 
 // This is a marker event to respond to seabird-core that performing an action
@@ -916,7 +1023,7 @@ type FailedChatEvent struct {
 
 func (x *FailedChatEvent) Reset() {
 	*x = FailedChatEvent{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[11]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -928,7 +1035,7 @@ func (x *FailedChatEvent) String() string {
 func (*FailedChatEvent) ProtoMessage() {}
 
 func (x *FailedChatEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[11]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -941,7 +1048,7 @@ func (x *FailedChatEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailedChatEvent.ProtoReflect.Descriptor instead.
 func (*FailedChatEvent) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{11}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *FailedChatEvent) GetReason() string {
@@ -968,7 +1075,7 @@ type JoinChannelChatEvent struct {
 
 func (x *JoinChannelChatEvent) Reset() {
 	*x = JoinChannelChatEvent{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[12]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -980,7 +1087,7 @@ func (x *JoinChannelChatEvent) String() string {
 func (*JoinChannelChatEvent) ProtoMessage() {}
 
 func (x *JoinChannelChatEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[12]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -993,7 +1100,7 @@ func (x *JoinChannelChatEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinChannelChatEvent.ProtoReflect.Descriptor instead.
 func (*JoinChannelChatEvent) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{12}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *JoinChannelChatEvent) GetChannelId() string {
@@ -1027,7 +1134,7 @@ type LeaveChannelChatEvent struct {
 
 func (x *LeaveChannelChatEvent) Reset() {
 	*x = LeaveChannelChatEvent{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[13]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1039,7 +1146,7 @@ func (x *LeaveChannelChatEvent) String() string {
 func (*LeaveChannelChatEvent) ProtoMessage() {}
 
 func (x *LeaveChannelChatEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[13]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1052,7 +1159,7 @@ func (x *LeaveChannelChatEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveChannelChatEvent.ProtoReflect.Descriptor instead.
 func (*LeaveChannelChatEvent) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{13}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *LeaveChannelChatEvent) GetChannelId() string {
@@ -1075,7 +1182,7 @@ type ChangeChannelChatEvent struct {
 
 func (x *ChangeChannelChatEvent) Reset() {
 	*x = ChangeChannelChatEvent{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[14]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1087,7 +1194,7 @@ func (x *ChangeChannelChatEvent) String() string {
 func (*ChangeChannelChatEvent) ProtoMessage() {}
 
 func (x *ChangeChannelChatEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[14]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1100,7 +1207,7 @@ func (x *ChangeChannelChatEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeChannelChatEvent.ProtoReflect.Descriptor instead.
 func (*ChangeChannelChatEvent) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{14}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ChangeChannelChatEvent) GetChannelId() string {
@@ -1135,7 +1242,7 @@ type MetadataChatEvent struct {
 
 func (x *MetadataChatEvent) Reset() {
 	*x = MetadataChatEvent{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[15]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1147,7 +1254,7 @@ func (x *MetadataChatEvent) String() string {
 func (*MetadataChatEvent) ProtoMessage() {}
 
 func (x *MetadataChatEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[15]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1160,7 +1267,7 @@ func (x *MetadataChatEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MetadataChatEvent.ProtoReflect.Descriptor instead.
 func (*MetadataChatEvent) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{15}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *MetadataChatEvent) GetValues() map[string]string {
@@ -1208,7 +1315,7 @@ type ChatEvent struct {
 
 func (x *ChatEvent) Reset() {
 	*x = ChatEvent{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[16]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1220,7 +1327,7 @@ func (x *ChatEvent) String() string {
 func (*ChatEvent) ProtoMessage() {}
 
 func (x *ChatEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[16]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1233,7 +1340,7 @@ func (x *ChatEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatEvent.ProtoReflect.Descriptor instead.
 func (*ChatEvent) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{16}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ChatEvent) GetId() string {
@@ -1475,7 +1582,7 @@ type HelloChatEvent_Backend struct {
 
 func (x *HelloChatEvent_Backend) Reset() {
 	*x = HelloChatEvent_Backend{}
-	mi := &file_seabird_chat_ingest_proto_msgTypes[24]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1487,7 +1594,7 @@ func (x *HelloChatEvent_Backend) String() string {
 func (*HelloChatEvent_Backend) ProtoMessage() {}
 
 func (x *HelloChatEvent_Backend) ProtoReflect() protoreflect.Message {
-	mi := &file_seabird_chat_ingest_proto_msgTypes[24]
+	mi := &file_seabird_chat_ingest_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1500,7 +1607,7 @@ func (x *HelloChatEvent_Backend) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloChatEvent_Backend.ProtoReflect.Descriptor instead.
 func (*HelloChatEvent_Backend) Descriptor() ([]byte, []int) {
-	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{9, 0}
+	return file_seabird_chat_ingest_proto_rawDescGZIP(), []int{10, 0}
 }
 
 func (x *HelloChatEvent_Backend) GetId() string {
@@ -1528,7 +1635,11 @@ var File_seabird_chat_ingest_proto protoreflect.FileDescriptor
 
 const file_seabird_chat_ingest_proto_rawDesc = "" +
 	"\n" +
-	"\x19seabird_chat_ingest.proto\x12\aseabird\x1a\fcommon.proto\"\xd3\x02\n" +
+	"\x19seabird_chat_ingest.proto\x12\aseabird\x1a\fcommon.proto\"R\n" +
+	"\vReplyTarget\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x01 \x01(\tR\tmessageId\x12$\n" +
+	"\x06author\x18\x02 \x01(\v2\f.common.UserR\x06author\"\x84\x03\n" +
 	"\x18PerformActionChatRequest\x12\x1d\n" +
 	"\n" +
 	"channel_id\x18\x01 \x01(\tR\tchannelId\x12\x12\n" +
@@ -1537,19 +1648,21 @@ const file_seabird_chat_ingest_proto_rawDesc = "" +
 	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12?\n" +
 	"\x04tags\x18\x03 \x03(\v2+.seabird.PerformActionChatRequest.TagsEntryR\x04tags\x12$\n" +
 	"\x06author\x18\x05 \x01(\v2\f.common.UserR\x06author\x126\n" +
-	"\x0eauthor_backend\x18\x06 \x01(\v2\x0f.common.BackendR\rauthorBackend\x1a7\n" +
+	"\x0eauthor_backend\x18\x06 \x01(\v2\x0f.common.BackendR\rauthorBackend\x12/\n" +
+	"\breply_to\x18\a \x01(\v2\x14.seabird.ReplyTargetR\areplyTo\x1a7\n" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xfd\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xae\x02\n" +
 	"\x1fPerformPrivateActionChatRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12,\n" +
 	"\n" +
 	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12F\n" +
-	"\x04tags\x18\x03 \x03(\v22.seabird.PerformPrivateActionChatRequest.TagsEntryR\x04tags\x1a7\n" +
+	"\x04tags\x18\x03 \x03(\v22.seabird.PerformPrivateActionChatRequest.TagsEntryR\x04tags\x12/\n" +
+	"\breply_to\x18\x05 \x01(\v2\x14.seabird.ReplyTargetR\areplyTo\x1a7\n" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xcf\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x80\x03\n" +
 	"\x16SendMessageChatRequest\x12\x1d\n" +
 	"\n" +
 	"channel_id\x18\x01 \x01(\tR\tchannelId\x12\x12\n" +
@@ -1558,16 +1671,18 @@ const file_seabird_chat_ingest_proto_rawDesc = "" +
 	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12=\n" +
 	"\x04tags\x18\x03 \x03(\v2).seabird.SendMessageChatRequest.TagsEntryR\x04tags\x12$\n" +
 	"\x06author\x18\x05 \x01(\v2\f.common.UserR\x06author\x126\n" +
-	"\x0eauthor_backend\x18\x06 \x01(\v2\x0f.common.BackendR\rauthorBackend\x1a7\n" +
+	"\x0eauthor_backend\x18\x06 \x01(\v2\x0f.common.BackendR\rauthorBackend\x12/\n" +
+	"\breply_to\x18\a \x01(\v2\x14.seabird.ReplyTargetR\areplyTo\x1a7\n" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xf9\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xaa\x02\n" +
 	"\x1dSendPrivateMessageChatRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12,\n" +
 	"\n" +
 	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12D\n" +
-	"\x04tags\x18\x03 \x03(\v20.seabird.SendPrivateMessageChatRequest.TagsEntryR\x04tags\x1a7\n" +
+	"\x04tags\x18\x03 \x03(\v20.seabird.SendPrivateMessageChatRequest.TagsEntryR\x04tags\x12/\n" +
+	"\breply_to\x18\x05 \x01(\v2\x14.seabird.ReplyTargetR\areplyTo\x1a7\n" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb3\x01\n" +
@@ -1610,8 +1725,10 @@ const file_seabird_chat_ingest_proto_rawDesc = "" +
 	"\aBackend\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12!\n" +
-	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\"\x12\n" +
-	"\x10SuccessChatEvent\")\n" +
+	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\"3\n" +
+	"\x10SuccessChatEvent\x12\x1f\n" +
+	"\vmessage_ids\x18\x01 \x03(\tR\n" +
+	"messageIds\")\n" +
 	"\x0fFailedChatEvent\x12\x16\n" +
 	"\x06reason\x18\x01 \x01(\tR\x06reason\"n\n" +
 	"\x14JoinChannelChatEvent\x12\x1d\n" +
@@ -1652,10 +1769,11 @@ const file_seabird_chat_ingest_proto_rawDesc = "" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\a\n" +
-	"\x05inner*M\n" +
+	"\x05inner*h\n" +
 	"\x0eBackendFeature\x12\x1f\n" +
 	"\x1bBACKEND_FEATURE_UNSPECIFIED\x10\x00\x12\x1a\n" +
-	"\x16BACKEND_FEATURE_AUTHOR\x10\x012J\n" +
+	"\x16BACKEND_FEATURE_AUTHOR\x10\x01\x12\x19\n" +
+	"\x15BACKEND_FEATURE_REPLY\x10\x022J\n" +
 	"\n" +
 	"ChatIngest\x12<\n" +
 	"\fIngestEvents\x12\x12.seabird.ChatEvent\x1a\x14.seabird.ChatRequest(\x010\x01B$\n" +
@@ -1674,94 +1792,100 @@ func file_seabird_chat_ingest_proto_rawDescGZIP() []byte {
 }
 
 var file_seabird_chat_ingest_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_seabird_chat_ingest_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_seabird_chat_ingest_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_seabird_chat_ingest_proto_goTypes = []any{
 	(BackendFeature)(0),                     // 0: seabird.BackendFeature
-	(*PerformActionChatRequest)(nil),        // 1: seabird.PerformActionChatRequest
-	(*PerformPrivateActionChatRequest)(nil), // 2: seabird.PerformPrivateActionChatRequest
-	(*SendMessageChatRequest)(nil),          // 3: seabird.SendMessageChatRequest
-	(*SendPrivateMessageChatRequest)(nil),   // 4: seabird.SendPrivateMessageChatRequest
-	(*JoinChannelChatRequest)(nil),          // 5: seabird.JoinChannelChatRequest
-	(*LeaveChannelChatRequest)(nil),         // 6: seabird.LeaveChannelChatRequest
-	(*UpdateChannelInfoChatRequest)(nil),    // 7: seabird.UpdateChannelInfoChatRequest
-	(*MetadataChatRequest)(nil),             // 8: seabird.MetadataChatRequest
-	(*ChatRequest)(nil),                     // 9: seabird.ChatRequest
-	(*HelloChatEvent)(nil),                  // 10: seabird.HelloChatEvent
-	(*SuccessChatEvent)(nil),                // 11: seabird.SuccessChatEvent
-	(*FailedChatEvent)(nil),                 // 12: seabird.FailedChatEvent
-	(*JoinChannelChatEvent)(nil),            // 13: seabird.JoinChannelChatEvent
-	(*LeaveChannelChatEvent)(nil),           // 14: seabird.LeaveChannelChatEvent
-	(*ChangeChannelChatEvent)(nil),          // 15: seabird.ChangeChannelChatEvent
-	(*MetadataChatEvent)(nil),               // 16: seabird.MetadataChatEvent
-	(*ChatEvent)(nil),                       // 17: seabird.ChatEvent
-	nil,                                     // 18: seabird.PerformActionChatRequest.TagsEntry
-	nil,                                     // 19: seabird.PerformPrivateActionChatRequest.TagsEntry
-	nil,                                     // 20: seabird.SendMessageChatRequest.TagsEntry
-	nil,                                     // 21: seabird.SendPrivateMessageChatRequest.TagsEntry
-	nil,                                     // 22: seabird.JoinChannelChatRequest.TagsEntry
-	nil,                                     // 23: seabird.LeaveChannelChatRequest.TagsEntry
-	nil,                                     // 24: seabird.UpdateChannelInfoChatRequest.TagsEntry
-	(*HelloChatEvent_Backend)(nil),          // 25: seabird.HelloChatEvent.Backend
-	nil,                                     // 26: seabird.MetadataChatEvent.ValuesEntry
-	nil,                                     // 27: seabird.ChatEvent.TagsEntry
-	(*Block)(nil),                           // 28: common.Block
+	(*ReplyTarget)(nil),                     // 1: seabird.ReplyTarget
+	(*PerformActionChatRequest)(nil),        // 2: seabird.PerformActionChatRequest
+	(*PerformPrivateActionChatRequest)(nil), // 3: seabird.PerformPrivateActionChatRequest
+	(*SendMessageChatRequest)(nil),          // 4: seabird.SendMessageChatRequest
+	(*SendPrivateMessageChatRequest)(nil),   // 5: seabird.SendPrivateMessageChatRequest
+	(*JoinChannelChatRequest)(nil),          // 6: seabird.JoinChannelChatRequest
+	(*LeaveChannelChatRequest)(nil),         // 7: seabird.LeaveChannelChatRequest
+	(*UpdateChannelInfoChatRequest)(nil),    // 8: seabird.UpdateChannelInfoChatRequest
+	(*MetadataChatRequest)(nil),             // 9: seabird.MetadataChatRequest
+	(*ChatRequest)(nil),                     // 10: seabird.ChatRequest
+	(*HelloChatEvent)(nil),                  // 11: seabird.HelloChatEvent
+	(*SuccessChatEvent)(nil),                // 12: seabird.SuccessChatEvent
+	(*FailedChatEvent)(nil),                 // 13: seabird.FailedChatEvent
+	(*JoinChannelChatEvent)(nil),            // 14: seabird.JoinChannelChatEvent
+	(*LeaveChannelChatEvent)(nil),           // 15: seabird.LeaveChannelChatEvent
+	(*ChangeChannelChatEvent)(nil),          // 16: seabird.ChangeChannelChatEvent
+	(*MetadataChatEvent)(nil),               // 17: seabird.MetadataChatEvent
+	(*ChatEvent)(nil),                       // 18: seabird.ChatEvent
+	nil,                                     // 19: seabird.PerformActionChatRequest.TagsEntry
+	nil,                                     // 20: seabird.PerformPrivateActionChatRequest.TagsEntry
+	nil,                                     // 21: seabird.SendMessageChatRequest.TagsEntry
+	nil,                                     // 22: seabird.SendPrivateMessageChatRequest.TagsEntry
+	nil,                                     // 23: seabird.JoinChannelChatRequest.TagsEntry
+	nil,                                     // 24: seabird.LeaveChannelChatRequest.TagsEntry
+	nil,                                     // 25: seabird.UpdateChannelInfoChatRequest.TagsEntry
+	(*HelloChatEvent_Backend)(nil),          // 26: seabird.HelloChatEvent.Backend
+	nil,                                     // 27: seabird.MetadataChatEvent.ValuesEntry
+	nil,                                     // 28: seabird.ChatEvent.TagsEntry
 	(*User)(nil),                            // 29: common.User
-	(*Backend)(nil),                         // 30: common.Backend
-	(*MessageEvent)(nil),                    // 31: common.MessageEvent
-	(*PrivateMessageEvent)(nil),             // 32: common.PrivateMessageEvent
-	(*MentionEvent)(nil),                    // 33: common.MentionEvent
-	(*CommandEvent)(nil),                    // 34: common.CommandEvent
-	(*ActionEvent)(nil),                     // 35: common.ActionEvent
-	(*PrivateActionEvent)(nil),              // 36: common.PrivateActionEvent
+	(*Block)(nil),                           // 30: common.Block
+	(*Backend)(nil),                         // 31: common.Backend
+	(*MessageEvent)(nil),                    // 32: common.MessageEvent
+	(*PrivateMessageEvent)(nil),             // 33: common.PrivateMessageEvent
+	(*MentionEvent)(nil),                    // 34: common.MentionEvent
+	(*CommandEvent)(nil),                    // 35: common.CommandEvent
+	(*ActionEvent)(nil),                     // 36: common.ActionEvent
+	(*PrivateActionEvent)(nil),              // 37: common.PrivateActionEvent
 }
 var file_seabird_chat_ingest_proto_depIdxs = []int32{
-	28, // 0: seabird.PerformActionChatRequest.root_block:type_name -> common.Block
-	18, // 1: seabird.PerformActionChatRequest.tags:type_name -> seabird.PerformActionChatRequest.TagsEntry
-	29, // 2: seabird.PerformActionChatRequest.author:type_name -> common.User
-	30, // 3: seabird.PerformActionChatRequest.author_backend:type_name -> common.Backend
-	28, // 4: seabird.PerformPrivateActionChatRequest.root_block:type_name -> common.Block
-	19, // 5: seabird.PerformPrivateActionChatRequest.tags:type_name -> seabird.PerformPrivateActionChatRequest.TagsEntry
-	28, // 6: seabird.SendMessageChatRequest.root_block:type_name -> common.Block
-	20, // 7: seabird.SendMessageChatRequest.tags:type_name -> seabird.SendMessageChatRequest.TagsEntry
-	29, // 8: seabird.SendMessageChatRequest.author:type_name -> common.User
-	30, // 9: seabird.SendMessageChatRequest.author_backend:type_name -> common.Backend
-	28, // 10: seabird.SendPrivateMessageChatRequest.root_block:type_name -> common.Block
-	21, // 11: seabird.SendPrivateMessageChatRequest.tags:type_name -> seabird.SendPrivateMessageChatRequest.TagsEntry
-	22, // 12: seabird.JoinChannelChatRequest.tags:type_name -> seabird.JoinChannelChatRequest.TagsEntry
-	23, // 13: seabird.LeaveChannelChatRequest.tags:type_name -> seabird.LeaveChannelChatRequest.TagsEntry
-	24, // 14: seabird.UpdateChannelInfoChatRequest.tags:type_name -> seabird.UpdateChannelInfoChatRequest.TagsEntry
-	3,  // 15: seabird.ChatRequest.send_message:type_name -> seabird.SendMessageChatRequest
-	4,  // 16: seabird.ChatRequest.send_private_message:type_name -> seabird.SendPrivateMessageChatRequest
-	5,  // 17: seabird.ChatRequest.join_channel:type_name -> seabird.JoinChannelChatRequest
-	6,  // 18: seabird.ChatRequest.leave_channel:type_name -> seabird.LeaveChannelChatRequest
-	7,  // 19: seabird.ChatRequest.update_channel_info:type_name -> seabird.UpdateChannelInfoChatRequest
-	1,  // 20: seabird.ChatRequest.perform_action:type_name -> seabird.PerformActionChatRequest
-	2,  // 21: seabird.ChatRequest.perform_private_action:type_name -> seabird.PerformPrivateActionChatRequest
-	8,  // 22: seabird.ChatRequest.metadata:type_name -> seabird.MetadataChatRequest
-	25, // 23: seabird.HelloChatEvent.backend_info:type_name -> seabird.HelloChatEvent.Backend
-	0,  // 24: seabird.HelloChatEvent.features:type_name -> seabird.BackendFeature
-	26, // 25: seabird.MetadataChatEvent.values:type_name -> seabird.MetadataChatEvent.ValuesEntry
-	10, // 26: seabird.ChatEvent.hello:type_name -> seabird.HelloChatEvent
-	11, // 27: seabird.ChatEvent.success:type_name -> seabird.SuccessChatEvent
-	12, // 28: seabird.ChatEvent.failed:type_name -> seabird.FailedChatEvent
-	31, // 29: seabird.ChatEvent.message:type_name -> common.MessageEvent
-	32, // 30: seabird.ChatEvent.private_message:type_name -> common.PrivateMessageEvent
-	33, // 31: seabird.ChatEvent.mention:type_name -> common.MentionEvent
-	34, // 32: seabird.ChatEvent.command:type_name -> common.CommandEvent
-	35, // 33: seabird.ChatEvent.action:type_name -> common.ActionEvent
-	36, // 34: seabird.ChatEvent.private_action:type_name -> common.PrivateActionEvent
-	13, // 35: seabird.ChatEvent.join_channel:type_name -> seabird.JoinChannelChatEvent
-	14, // 36: seabird.ChatEvent.leave_channel:type_name -> seabird.LeaveChannelChatEvent
-	15, // 37: seabird.ChatEvent.change_channel:type_name -> seabird.ChangeChannelChatEvent
-	16, // 38: seabird.ChatEvent.metadata:type_name -> seabird.MetadataChatEvent
-	27, // 39: seabird.ChatEvent.tags:type_name -> seabird.ChatEvent.TagsEntry
-	17, // 40: seabird.ChatIngest.IngestEvents:input_type -> seabird.ChatEvent
-	9,  // 41: seabird.ChatIngest.IngestEvents:output_type -> seabird.ChatRequest
-	41, // [41:42] is the sub-list for method output_type
-	40, // [40:41] is the sub-list for method input_type
-	40, // [40:40] is the sub-list for extension type_name
-	40, // [40:40] is the sub-list for extension extendee
-	0,  // [0:40] is the sub-list for field type_name
+	29, // 0: seabird.ReplyTarget.author:type_name -> common.User
+	30, // 1: seabird.PerformActionChatRequest.root_block:type_name -> common.Block
+	19, // 2: seabird.PerformActionChatRequest.tags:type_name -> seabird.PerformActionChatRequest.TagsEntry
+	29, // 3: seabird.PerformActionChatRequest.author:type_name -> common.User
+	31, // 4: seabird.PerformActionChatRequest.author_backend:type_name -> common.Backend
+	1,  // 5: seabird.PerformActionChatRequest.reply_to:type_name -> seabird.ReplyTarget
+	30, // 6: seabird.PerformPrivateActionChatRequest.root_block:type_name -> common.Block
+	20, // 7: seabird.PerformPrivateActionChatRequest.tags:type_name -> seabird.PerformPrivateActionChatRequest.TagsEntry
+	1,  // 8: seabird.PerformPrivateActionChatRequest.reply_to:type_name -> seabird.ReplyTarget
+	30, // 9: seabird.SendMessageChatRequest.root_block:type_name -> common.Block
+	21, // 10: seabird.SendMessageChatRequest.tags:type_name -> seabird.SendMessageChatRequest.TagsEntry
+	29, // 11: seabird.SendMessageChatRequest.author:type_name -> common.User
+	31, // 12: seabird.SendMessageChatRequest.author_backend:type_name -> common.Backend
+	1,  // 13: seabird.SendMessageChatRequest.reply_to:type_name -> seabird.ReplyTarget
+	30, // 14: seabird.SendPrivateMessageChatRequest.root_block:type_name -> common.Block
+	22, // 15: seabird.SendPrivateMessageChatRequest.tags:type_name -> seabird.SendPrivateMessageChatRequest.TagsEntry
+	1,  // 16: seabird.SendPrivateMessageChatRequest.reply_to:type_name -> seabird.ReplyTarget
+	23, // 17: seabird.JoinChannelChatRequest.tags:type_name -> seabird.JoinChannelChatRequest.TagsEntry
+	24, // 18: seabird.LeaveChannelChatRequest.tags:type_name -> seabird.LeaveChannelChatRequest.TagsEntry
+	25, // 19: seabird.UpdateChannelInfoChatRequest.tags:type_name -> seabird.UpdateChannelInfoChatRequest.TagsEntry
+	4,  // 20: seabird.ChatRequest.send_message:type_name -> seabird.SendMessageChatRequest
+	5,  // 21: seabird.ChatRequest.send_private_message:type_name -> seabird.SendPrivateMessageChatRequest
+	6,  // 22: seabird.ChatRequest.join_channel:type_name -> seabird.JoinChannelChatRequest
+	7,  // 23: seabird.ChatRequest.leave_channel:type_name -> seabird.LeaveChannelChatRequest
+	8,  // 24: seabird.ChatRequest.update_channel_info:type_name -> seabird.UpdateChannelInfoChatRequest
+	2,  // 25: seabird.ChatRequest.perform_action:type_name -> seabird.PerformActionChatRequest
+	3,  // 26: seabird.ChatRequest.perform_private_action:type_name -> seabird.PerformPrivateActionChatRequest
+	9,  // 27: seabird.ChatRequest.metadata:type_name -> seabird.MetadataChatRequest
+	26, // 28: seabird.HelloChatEvent.backend_info:type_name -> seabird.HelloChatEvent.Backend
+	0,  // 29: seabird.HelloChatEvent.features:type_name -> seabird.BackendFeature
+	27, // 30: seabird.MetadataChatEvent.values:type_name -> seabird.MetadataChatEvent.ValuesEntry
+	11, // 31: seabird.ChatEvent.hello:type_name -> seabird.HelloChatEvent
+	12, // 32: seabird.ChatEvent.success:type_name -> seabird.SuccessChatEvent
+	13, // 33: seabird.ChatEvent.failed:type_name -> seabird.FailedChatEvent
+	32, // 34: seabird.ChatEvent.message:type_name -> common.MessageEvent
+	33, // 35: seabird.ChatEvent.private_message:type_name -> common.PrivateMessageEvent
+	34, // 36: seabird.ChatEvent.mention:type_name -> common.MentionEvent
+	35, // 37: seabird.ChatEvent.command:type_name -> common.CommandEvent
+	36, // 38: seabird.ChatEvent.action:type_name -> common.ActionEvent
+	37, // 39: seabird.ChatEvent.private_action:type_name -> common.PrivateActionEvent
+	14, // 40: seabird.ChatEvent.join_channel:type_name -> seabird.JoinChannelChatEvent
+	15, // 41: seabird.ChatEvent.leave_channel:type_name -> seabird.LeaveChannelChatEvent
+	16, // 42: seabird.ChatEvent.change_channel:type_name -> seabird.ChangeChannelChatEvent
+	17, // 43: seabird.ChatEvent.metadata:type_name -> seabird.MetadataChatEvent
+	28, // 44: seabird.ChatEvent.tags:type_name -> seabird.ChatEvent.TagsEntry
+	18, // 45: seabird.ChatIngest.IngestEvents:input_type -> seabird.ChatEvent
+	10, // 46: seabird.ChatIngest.IngestEvents:output_type -> seabird.ChatRequest
+	46, // [46:47] is the sub-list for method output_type
+	45, // [45:46] is the sub-list for method input_type
+	45, // [45:45] is the sub-list for extension type_name
+	45, // [45:45] is the sub-list for extension extendee
+	0,  // [0:45] is the sub-list for field type_name
 }
 
 func init() { file_seabird_chat_ingest_proto_init() }
@@ -1770,7 +1894,7 @@ func file_seabird_chat_ingest_proto_init() {
 		return
 	}
 	file_common_proto_init()
-	file_seabird_chat_ingest_proto_msgTypes[8].OneofWrappers = []any{
+	file_seabird_chat_ingest_proto_msgTypes[9].OneofWrappers = []any{
 		(*ChatRequest_SendMessage)(nil),
 		(*ChatRequest_SendPrivateMessage)(nil),
 		(*ChatRequest_JoinChannel)(nil),
@@ -1780,7 +1904,7 @@ func file_seabird_chat_ingest_proto_init() {
 		(*ChatRequest_PerformPrivateAction)(nil),
 		(*ChatRequest_Metadata)(nil),
 	}
-	file_seabird_chat_ingest_proto_msgTypes[16].OneofWrappers = []any{
+	file_seabird_chat_ingest_proto_msgTypes[17].OneofWrappers = []any{
 		(*ChatEvent_Hello)(nil),
 		(*ChatEvent_Success)(nil),
 		(*ChatEvent_Failed)(nil),
@@ -1801,7 +1925,7 @@ func file_seabird_chat_ingest_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_seabird_chat_ingest_proto_rawDesc), len(file_seabird_chat_ingest_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   27,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

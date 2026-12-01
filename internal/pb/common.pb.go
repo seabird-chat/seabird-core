@@ -201,6 +201,60 @@ func (x *ChannelSource) GetUser() *User {
 	return nil
 }
 
+// MessageRef refers to another message, such as the one a message replies to.
+// Author is unset if it isn't known.
+type MessageRef struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Author        *User                  `protobuf:"bytes,2,opt,name=author,proto3" json:"author,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MessageRef) Reset() {
+	*x = MessageRef{}
+	mi := &file_common_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MessageRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MessageRef) ProtoMessage() {}
+
+func (x *MessageRef) ProtoReflect() protoreflect.Message {
+	mi := &file_common_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MessageRef.ProtoReflect.Descriptor instead.
+func (*MessageRef) Descriptor() ([]byte, []int) {
+	return file_common_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *MessageRef) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *MessageRef) GetAuthor() *User {
+	if x != nil {
+		return x.Author
+	}
+	return nil
+}
+
 // MessageEvent will be sent when a user sends a message to a channel.
 //
 // When ingesting, if blocks are provided, they will be used to re-hydrate the
@@ -209,18 +263,23 @@ func (x *ChannelSource) GetUser() *User {
 //
 // Clients can assume that both text and blocks will be provided for every
 // message.
+//
+// Every chat event below carries the message's ID, empty if the backend doesn't
+// know it, and the message it replies to, if any.
 type MessageEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Source        *ChannelSource         `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,3,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	Id            string                 `protobuf:"bytes,4,opt,name=id,proto3" json:"id,omitempty"`
+	ReplyTo       *MessageRef            `protobuf:"bytes,5,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MessageEvent) Reset() {
 	*x = MessageEvent{}
-	mi := &file_common_proto_msgTypes[3]
+	mi := &file_common_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -232,7 +291,7 @@ func (x *MessageEvent) String() string {
 func (*MessageEvent) ProtoMessage() {}
 
 func (x *MessageEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[3]
+	mi := &file_common_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -245,7 +304,7 @@ func (x *MessageEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageEvent.ProtoReflect.Descriptor instead.
 func (*MessageEvent) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{3}
+	return file_common_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *MessageEvent) GetSource() *ChannelSource {
@@ -269,6 +328,20 @@ func (x *MessageEvent) GetRootBlock() *Block {
 	return nil
 }
 
+func (x *MessageEvent) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *MessageEvent) GetReplyTo() *MessageRef {
+	if x != nil {
+		return x.ReplyTo
+	}
+	return nil
+}
+
 // PrivateMessageEvent will be sent when a user sends a message directly to the
 // chat backend.
 type PrivateMessageEvent struct {
@@ -276,13 +349,15 @@ type PrivateMessageEvent struct {
 	Source        *User                  `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,3,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	Id            string                 `protobuf:"bytes,4,opt,name=id,proto3" json:"id,omitempty"`
+	ReplyTo       *MessageRef            `protobuf:"bytes,5,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PrivateMessageEvent) Reset() {
 	*x = PrivateMessageEvent{}
-	mi := &file_common_proto_msgTypes[4]
+	mi := &file_common_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -294,7 +369,7 @@ func (x *PrivateMessageEvent) String() string {
 func (*PrivateMessageEvent) ProtoMessage() {}
 
 func (x *PrivateMessageEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[4]
+	mi := &file_common_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -307,7 +382,7 @@ func (x *PrivateMessageEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrivateMessageEvent.ProtoReflect.Descriptor instead.
 func (*PrivateMessageEvent) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{4}
+	return file_common_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *PrivateMessageEvent) GetSource() *User {
@@ -331,6 +406,20 @@ func (x *PrivateMessageEvent) GetRootBlock() *Block {
 	return nil
 }
 
+func (x *PrivateMessageEvent) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *PrivateMessageEvent) GetReplyTo() *MessageRef {
+	if x != nil {
+		return x.ReplyTo
+	}
+	return nil
+}
+
 // MentionEvent will be sent when a user mentions the chat backend's user at the
 // start of a message in a channel.
 //
@@ -340,13 +429,15 @@ type MentionEvent struct {
 	Source        *ChannelSource         `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,3,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	Id            string                 `protobuf:"bytes,4,opt,name=id,proto3" json:"id,omitempty"`
+	ReplyTo       *MessageRef            `protobuf:"bytes,5,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MentionEvent) Reset() {
 	*x = MentionEvent{}
-	mi := &file_common_proto_msgTypes[5]
+	mi := &file_common_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -358,7 +449,7 @@ func (x *MentionEvent) String() string {
 func (*MentionEvent) ProtoMessage() {}
 
 func (x *MentionEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[5]
+	mi := &file_common_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -371,7 +462,7 @@ func (x *MentionEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MentionEvent.ProtoReflect.Descriptor instead.
 func (*MentionEvent) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{5}
+	return file_common_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *MentionEvent) GetSource() *ChannelSource {
@@ -395,6 +486,20 @@ func (x *MentionEvent) GetRootBlock() *Block {
 	return nil
 }
 
+func (x *MentionEvent) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *MentionEvent) GetReplyTo() *MessageRef {
+	if x != nil {
+		return x.ReplyTo
+	}
+	return nil
+}
+
 // CommandEvent will be sent when a user issues a command in a channel. Commands
 // cannot currently be issued via private message. If a message is parsed as a
 // command, it MUST NOT be also sent as another message type.
@@ -403,13 +508,15 @@ type CommandEvent struct {
 	Source        *ChannelSource         `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
 	Command       string                 `protobuf:"bytes,2,opt,name=command,proto3" json:"command,omitempty"`
 	Arg           string                 `protobuf:"bytes,3,opt,name=arg,proto3" json:"arg,omitempty"`
+	Id            string                 `protobuf:"bytes,4,opt,name=id,proto3" json:"id,omitempty"`
+	ReplyTo       *MessageRef            `protobuf:"bytes,5,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CommandEvent) Reset() {
 	*x = CommandEvent{}
-	mi := &file_common_proto_msgTypes[6]
+	mi := &file_common_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -421,7 +528,7 @@ func (x *CommandEvent) String() string {
 func (*CommandEvent) ProtoMessage() {}
 
 func (x *CommandEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[6]
+	mi := &file_common_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -434,7 +541,7 @@ func (x *CommandEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandEvent.ProtoReflect.Descriptor instead.
 func (*CommandEvent) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{6}
+	return file_common_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CommandEvent) GetSource() *ChannelSource {
@@ -458,6 +565,20 @@ func (x *CommandEvent) GetArg() string {
 	return ""
 }
 
+func (x *CommandEvent) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CommandEvent) GetReplyTo() *MessageRef {
+	if x != nil {
+		return x.ReplyTo
+	}
+	return nil
+}
+
 // ActionEvent will be sent when a user takes an action in a channel. This is
 // often triggered with /me.
 type ActionEvent struct {
@@ -465,13 +586,15 @@ type ActionEvent struct {
 	Source        *ChannelSource         `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,3,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	Id            string                 `protobuf:"bytes,4,opt,name=id,proto3" json:"id,omitempty"`
+	ReplyTo       *MessageRef            `protobuf:"bytes,5,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ActionEvent) Reset() {
 	*x = ActionEvent{}
-	mi := &file_common_proto_msgTypes[7]
+	mi := &file_common_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -483,7 +606,7 @@ func (x *ActionEvent) String() string {
 func (*ActionEvent) ProtoMessage() {}
 
 func (x *ActionEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[7]
+	mi := &file_common_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -496,7 +619,7 @@ func (x *ActionEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActionEvent.ProtoReflect.Descriptor instead.
 func (*ActionEvent) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{7}
+	return file_common_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ActionEvent) GetSource() *ChannelSource {
@@ -520,6 +643,20 @@ func (x *ActionEvent) GetRootBlock() *Block {
 	return nil
 }
 
+func (x *ActionEvent) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ActionEvent) GetReplyTo() *MessageRef {
+	if x != nil {
+		return x.ReplyTo
+	}
+	return nil
+}
+
 // PrivateActionEvent will be sent when a user takes an action in a private
 // message. This is often triggered with /me.
 type PrivateActionEvent struct {
@@ -527,13 +664,15 @@ type PrivateActionEvent struct {
 	Source        *User                  `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,3,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	Id            string                 `protobuf:"bytes,4,opt,name=id,proto3" json:"id,omitempty"`
+	ReplyTo       *MessageRef            `protobuf:"bytes,5,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PrivateActionEvent) Reset() {
 	*x = PrivateActionEvent{}
-	mi := &file_common_proto_msgTypes[8]
+	mi := &file_common_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -545,7 +684,7 @@ func (x *PrivateActionEvent) String() string {
 func (*PrivateActionEvent) ProtoMessage() {}
 
 func (x *PrivateActionEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[8]
+	mi := &file_common_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -558,7 +697,7 @@ func (x *PrivateActionEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrivateActionEvent.ProtoReflect.Descriptor instead.
 func (*PrivateActionEvent) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{8}
+	return file_common_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *PrivateActionEvent) GetSource() *User {
@@ -578,6 +717,20 @@ func (x *PrivateActionEvent) GetText() string {
 func (x *PrivateActionEvent) GetRootBlock() *Block {
 	if x != nil {
 		return x.RootBlock
+	}
+	return nil
+}
+
+func (x *PrivateActionEvent) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *PrivateActionEvent) GetReplyTo() *MessageRef {
+	if x != nil {
+		return x.ReplyTo
 	}
 	return nil
 }
@@ -610,7 +763,7 @@ type Block struct {
 
 func (x *Block) Reset() {
 	*x = Block{}
-	mi := &file_common_proto_msgTypes[9]
+	mi := &file_common_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -622,7 +775,7 @@ func (x *Block) String() string {
 func (*Block) ProtoMessage() {}
 
 func (x *Block) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[9]
+	mi := &file_common_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -635,7 +788,7 @@ func (x *Block) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Block.ProtoReflect.Descriptor instead.
 func (*Block) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{9}
+	return file_common_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Block) GetPlain() string {
@@ -876,7 +1029,7 @@ type TextBlock struct {
 
 func (x *TextBlock) Reset() {
 	*x = TextBlock{}
-	mi := &file_common_proto_msgTypes[10]
+	mi := &file_common_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -888,7 +1041,7 @@ func (x *TextBlock) String() string {
 func (*TextBlock) ProtoMessage() {}
 
 func (x *TextBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[10]
+	mi := &file_common_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -901,7 +1054,7 @@ func (x *TextBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TextBlock.ProtoReflect.Descriptor instead.
 func (*TextBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{10}
+	return file_common_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *TextBlock) GetText() string {
@@ -922,7 +1075,7 @@ type ItalicsBlock struct {
 
 func (x *ItalicsBlock) Reset() {
 	*x = ItalicsBlock{}
-	mi := &file_common_proto_msgTypes[11]
+	mi := &file_common_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -934,7 +1087,7 @@ func (x *ItalicsBlock) String() string {
 func (*ItalicsBlock) ProtoMessage() {}
 
 func (x *ItalicsBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[11]
+	mi := &file_common_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -947,7 +1100,7 @@ func (x *ItalicsBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ItalicsBlock.ProtoReflect.Descriptor instead.
 func (*ItalicsBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{11}
+	return file_common_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ItalicsBlock) GetInner() *Block {
@@ -968,7 +1121,7 @@ type BoldBlock struct {
 
 func (x *BoldBlock) Reset() {
 	*x = BoldBlock{}
-	mi := &file_common_proto_msgTypes[12]
+	mi := &file_common_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -980,7 +1133,7 @@ func (x *BoldBlock) String() string {
 func (*BoldBlock) ProtoMessage() {}
 
 func (x *BoldBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[12]
+	mi := &file_common_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -993,7 +1146,7 @@ func (x *BoldBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BoldBlock.ProtoReflect.Descriptor instead.
 func (*BoldBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{12}
+	return file_common_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *BoldBlock) GetInner() *Block {
@@ -1014,7 +1167,7 @@ type UnderlineBlock struct {
 
 func (x *UnderlineBlock) Reset() {
 	*x = UnderlineBlock{}
-	mi := &file_common_proto_msgTypes[13]
+	mi := &file_common_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1026,7 +1179,7 @@ func (x *UnderlineBlock) String() string {
 func (*UnderlineBlock) ProtoMessage() {}
 
 func (x *UnderlineBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[13]
+	mi := &file_common_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1039,7 +1192,7 @@ func (x *UnderlineBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnderlineBlock.ProtoReflect.Descriptor instead.
 func (*UnderlineBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{13}
+	return file_common_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *UnderlineBlock) GetInner() *Block {
@@ -1060,7 +1213,7 @@ type StrikethroughBlock struct {
 
 func (x *StrikethroughBlock) Reset() {
 	*x = StrikethroughBlock{}
-	mi := &file_common_proto_msgTypes[14]
+	mi := &file_common_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1072,7 +1225,7 @@ func (x *StrikethroughBlock) String() string {
 func (*StrikethroughBlock) ProtoMessage() {}
 
 func (x *StrikethroughBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[14]
+	mi := &file_common_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1085,7 +1238,7 @@ func (x *StrikethroughBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StrikethroughBlock.ProtoReflect.Descriptor instead.
 func (*StrikethroughBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{14}
+	return file_common_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *StrikethroughBlock) GetInner() *Block {
@@ -1106,7 +1259,7 @@ type InlineCodeBlock struct {
 
 func (x *InlineCodeBlock) Reset() {
 	*x = InlineCodeBlock{}
-	mi := &file_common_proto_msgTypes[15]
+	mi := &file_common_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1118,7 +1271,7 @@ func (x *InlineCodeBlock) String() string {
 func (*InlineCodeBlock) ProtoMessage() {}
 
 func (x *InlineCodeBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[15]
+	mi := &file_common_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1131,7 +1284,7 @@ func (x *InlineCodeBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InlineCodeBlock.ProtoReflect.Descriptor instead.
 func (*InlineCodeBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{15}
+	return file_common_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *InlineCodeBlock) GetText() string {
@@ -1153,7 +1306,7 @@ type FencedCodeBlock struct {
 
 func (x *FencedCodeBlock) Reset() {
 	*x = FencedCodeBlock{}
-	mi := &file_common_proto_msgTypes[16]
+	mi := &file_common_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1165,7 +1318,7 @@ func (x *FencedCodeBlock) String() string {
 func (*FencedCodeBlock) ProtoMessage() {}
 
 func (x *FencedCodeBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[16]
+	mi := &file_common_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1178,7 +1331,7 @@ func (x *FencedCodeBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FencedCodeBlock.ProtoReflect.Descriptor instead.
 func (*FencedCodeBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{16}
+	return file_common_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *FencedCodeBlock) GetInfo() string {
@@ -1206,7 +1359,7 @@ type SpoilerBlock struct {
 
 func (x *SpoilerBlock) Reset() {
 	*x = SpoilerBlock{}
-	mi := &file_common_proto_msgTypes[17]
+	mi := &file_common_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1218,7 +1371,7 @@ func (x *SpoilerBlock) String() string {
 func (*SpoilerBlock) ProtoMessage() {}
 
 func (x *SpoilerBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[17]
+	mi := &file_common_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1231,7 +1384,7 @@ func (x *SpoilerBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SpoilerBlock.ProtoReflect.Descriptor instead.
 func (*SpoilerBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{17}
+	return file_common_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SpoilerBlock) GetInner() *Block {
@@ -1252,7 +1405,7 @@ type ListBlock struct {
 
 func (x *ListBlock) Reset() {
 	*x = ListBlock{}
-	mi := &file_common_proto_msgTypes[18]
+	mi := &file_common_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1264,7 +1417,7 @@ func (x *ListBlock) String() string {
 func (*ListBlock) ProtoMessage() {}
 
 func (x *ListBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[18]
+	mi := &file_common_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1277,7 +1430,7 @@ func (x *ListBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBlock.ProtoReflect.Descriptor instead.
 func (*ListBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{18}
+	return file_common_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListBlock) GetInner() []*Block {
@@ -1299,7 +1452,7 @@ type LinkBlock struct {
 
 func (x *LinkBlock) Reset() {
 	*x = LinkBlock{}
-	mi := &file_common_proto_msgTypes[19]
+	mi := &file_common_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1311,7 +1464,7 @@ func (x *LinkBlock) String() string {
 func (*LinkBlock) ProtoMessage() {}
 
 func (x *LinkBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[19]
+	mi := &file_common_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1324,7 +1477,7 @@ func (x *LinkBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LinkBlock.ProtoReflect.Descriptor instead.
 func (*LinkBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{19}
+	return file_common_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *LinkBlock) GetUrl() string {
@@ -1352,7 +1505,7 @@ type BlockquoteBlock struct {
 
 func (x *BlockquoteBlock) Reset() {
 	*x = BlockquoteBlock{}
-	mi := &file_common_proto_msgTypes[20]
+	mi := &file_common_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1364,7 +1517,7 @@ func (x *BlockquoteBlock) String() string {
 func (*BlockquoteBlock) ProtoMessage() {}
 
 func (x *BlockquoteBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[20]
+	mi := &file_common_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1377,7 +1530,7 @@ func (x *BlockquoteBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlockquoteBlock.ProtoReflect.Descriptor instead.
 func (*BlockquoteBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{20}
+	return file_common_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *BlockquoteBlock) GetInner() *Block {
@@ -1399,7 +1552,7 @@ type ContainerBlock struct {
 
 func (x *ContainerBlock) Reset() {
 	*x = ContainerBlock{}
-	mi := &file_common_proto_msgTypes[21]
+	mi := &file_common_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1411,7 +1564,7 @@ func (x *ContainerBlock) String() string {
 func (*ContainerBlock) ProtoMessage() {}
 
 func (x *ContainerBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[21]
+	mi := &file_common_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1424,7 +1577,7 @@ func (x *ContainerBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContainerBlock.ProtoReflect.Descriptor instead.
 func (*ContainerBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{21}
+	return file_common_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ContainerBlock) GetInner() []*Block {
@@ -1445,7 +1598,7 @@ type TimestampBlock struct {
 
 func (x *TimestampBlock) Reset() {
 	*x = TimestampBlock{}
-	mi := &file_common_proto_msgTypes[22]
+	mi := &file_common_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1457,7 +1610,7 @@ func (x *TimestampBlock) String() string {
 func (*TimestampBlock) ProtoMessage() {}
 
 func (x *TimestampBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[22]
+	mi := &file_common_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1470,7 +1623,7 @@ func (x *TimestampBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimestampBlock.ProtoReflect.Descriptor instead.
 func (*TimestampBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{22}
+	return file_common_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *TimestampBlock) GetInner() *timestamppb.Timestamp {
@@ -1492,7 +1645,7 @@ type HeadingBlock struct {
 
 func (x *HeadingBlock) Reset() {
 	*x = HeadingBlock{}
-	mi := &file_common_proto_msgTypes[23]
+	mi := &file_common_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1504,7 +1657,7 @@ func (x *HeadingBlock) String() string {
 func (*HeadingBlock) ProtoMessage() {}
 
 func (x *HeadingBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[23]
+	mi := &file_common_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1517,7 +1670,7 @@ func (x *HeadingBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeadingBlock.ProtoReflect.Descriptor instead.
 func (*HeadingBlock) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{23}
+	return file_common_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *HeadingBlock) GetLevel() int32 {
@@ -1550,36 +1703,52 @@ const file_common_proto_rawDesc = "" +
 	"\rChannelSource\x12\x1d\n" +
 	"\n" +
 	"channel_id\x18\x01 \x01(\tR\tchannelId\x12 \n" +
-	"\x04user\x18\x02 \x01(\v2\f.common.UserR\x04user\"\x7f\n" +
+	"\x04user\x18\x02 \x01(\v2\f.common.UserR\x04user\"B\n" +
+	"\n" +
+	"MessageRef\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12$\n" +
+	"\x06author\x18\x02 \x01(\v2\f.common.UserR\x06author\"\xbe\x01\n" +
 	"\fMessageEvent\x12-\n" +
 	"\x06source\x18\x01 \x01(\v2\x15.common.ChannelSourceR\x06source\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x03 \x01(\v2\r.common.BlockR\trootBlock\"}\n" +
+	"root_block\x18\x03 \x01(\v2\r.common.BlockR\trootBlock\x12\x0e\n" +
+	"\x02id\x18\x04 \x01(\tR\x02id\x12-\n" +
+	"\breply_to\x18\x05 \x01(\v2\x12.common.MessageRefR\areplyTo\"\xbc\x01\n" +
 	"\x13PrivateMessageEvent\x12$\n" +
 	"\x06source\x18\x01 \x01(\v2\f.common.UserR\x06source\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x03 \x01(\v2\r.common.BlockR\trootBlock\"\x7f\n" +
+	"root_block\x18\x03 \x01(\v2\r.common.BlockR\trootBlock\x12\x0e\n" +
+	"\x02id\x18\x04 \x01(\tR\x02id\x12-\n" +
+	"\breply_to\x18\x05 \x01(\v2\x12.common.MessageRefR\areplyTo\"\xbe\x01\n" +
 	"\fMentionEvent\x12-\n" +
 	"\x06source\x18\x01 \x01(\v2\x15.common.ChannelSourceR\x06source\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x03 \x01(\v2\r.common.BlockR\trootBlock\"i\n" +
+	"root_block\x18\x03 \x01(\v2\r.common.BlockR\trootBlock\x12\x0e\n" +
+	"\x02id\x18\x04 \x01(\tR\x02id\x12-\n" +
+	"\breply_to\x18\x05 \x01(\v2\x12.common.MessageRefR\areplyTo\"\xa8\x01\n" +
 	"\fCommandEvent\x12-\n" +
 	"\x06source\x18\x01 \x01(\v2\x15.common.ChannelSourceR\x06source\x12\x18\n" +
 	"\acommand\x18\x02 \x01(\tR\acommand\x12\x10\n" +
-	"\x03arg\x18\x03 \x01(\tR\x03arg\"~\n" +
+	"\x03arg\x18\x03 \x01(\tR\x03arg\x12\x0e\n" +
+	"\x02id\x18\x04 \x01(\tR\x02id\x12-\n" +
+	"\breply_to\x18\x05 \x01(\v2\x12.common.MessageRefR\areplyTo\"\xbd\x01\n" +
 	"\vActionEvent\x12-\n" +
 	"\x06source\x18\x01 \x01(\v2\x15.common.ChannelSourceR\x06source\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x03 \x01(\v2\r.common.BlockR\trootBlock\"|\n" +
+	"root_block\x18\x03 \x01(\v2\r.common.BlockR\trootBlock\x12\x0e\n" +
+	"\x02id\x18\x04 \x01(\tR\x02id\x12-\n" +
+	"\breply_to\x18\x05 \x01(\v2\x12.common.MessageRefR\areplyTo\"\xbb\x01\n" +
 	"\x12PrivateActionEvent\x12$\n" +
 	"\x06source\x18\x01 \x01(\v2\f.common.UserR\x06source\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x03 \x01(\v2\r.common.BlockR\trootBlock\"\xff\x05\n" +
+	"root_block\x18\x03 \x01(\v2\r.common.BlockR\trootBlock\x12\x0e\n" +
+	"\x02id\x18\x04 \x01(\tR\x02id\x12-\n" +
+	"\breply_to\x18\x05 \x01(\v2\x12.common.MessageRefR\areplyTo\"\xff\x05\n" +
 	"\x05Block\x12\x14\n" +
 	"\x05plain\x18\x01 \x01(\tR\x05plain\x12'\n" +
 	"\x04text\x18\x02 \x01(\v2\x11.common.TextBlockH\x00R\x04text\x120\n" +
@@ -1647,77 +1816,85 @@ func file_common_proto_rawDescGZIP() []byte {
 	return file_common_proto_rawDescData
 }
 
-var file_common_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_common_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_common_proto_goTypes = []any{
 	(*Backend)(nil),               // 0: common.Backend
 	(*User)(nil),                  // 1: common.User
 	(*ChannelSource)(nil),         // 2: common.ChannelSource
-	(*MessageEvent)(nil),          // 3: common.MessageEvent
-	(*PrivateMessageEvent)(nil),   // 4: common.PrivateMessageEvent
-	(*MentionEvent)(nil),          // 5: common.MentionEvent
-	(*CommandEvent)(nil),          // 6: common.CommandEvent
-	(*ActionEvent)(nil),           // 7: common.ActionEvent
-	(*PrivateActionEvent)(nil),    // 8: common.PrivateActionEvent
-	(*Block)(nil),                 // 9: common.Block
-	(*TextBlock)(nil),             // 10: common.TextBlock
-	(*ItalicsBlock)(nil),          // 11: common.ItalicsBlock
-	(*BoldBlock)(nil),             // 12: common.BoldBlock
-	(*UnderlineBlock)(nil),        // 13: common.UnderlineBlock
-	(*StrikethroughBlock)(nil),    // 14: common.StrikethroughBlock
-	(*InlineCodeBlock)(nil),       // 15: common.InlineCodeBlock
-	(*FencedCodeBlock)(nil),       // 16: common.FencedCodeBlock
-	(*SpoilerBlock)(nil),          // 17: common.SpoilerBlock
-	(*ListBlock)(nil),             // 18: common.ListBlock
-	(*LinkBlock)(nil),             // 19: common.LinkBlock
-	(*BlockquoteBlock)(nil),       // 20: common.BlockquoteBlock
-	(*ContainerBlock)(nil),        // 21: common.ContainerBlock
-	(*TimestampBlock)(nil),        // 22: common.TimestampBlock
-	(*HeadingBlock)(nil),          // 23: common.HeadingBlock
-	(*timestamppb.Timestamp)(nil), // 24: google.protobuf.Timestamp
+	(*MessageRef)(nil),            // 3: common.MessageRef
+	(*MessageEvent)(nil),          // 4: common.MessageEvent
+	(*PrivateMessageEvent)(nil),   // 5: common.PrivateMessageEvent
+	(*MentionEvent)(nil),          // 6: common.MentionEvent
+	(*CommandEvent)(nil),          // 7: common.CommandEvent
+	(*ActionEvent)(nil),           // 8: common.ActionEvent
+	(*PrivateActionEvent)(nil),    // 9: common.PrivateActionEvent
+	(*Block)(nil),                 // 10: common.Block
+	(*TextBlock)(nil),             // 11: common.TextBlock
+	(*ItalicsBlock)(nil),          // 12: common.ItalicsBlock
+	(*BoldBlock)(nil),             // 13: common.BoldBlock
+	(*UnderlineBlock)(nil),        // 14: common.UnderlineBlock
+	(*StrikethroughBlock)(nil),    // 15: common.StrikethroughBlock
+	(*InlineCodeBlock)(nil),       // 16: common.InlineCodeBlock
+	(*FencedCodeBlock)(nil),       // 17: common.FencedCodeBlock
+	(*SpoilerBlock)(nil),          // 18: common.SpoilerBlock
+	(*ListBlock)(nil),             // 19: common.ListBlock
+	(*LinkBlock)(nil),             // 20: common.LinkBlock
+	(*BlockquoteBlock)(nil),       // 21: common.BlockquoteBlock
+	(*ContainerBlock)(nil),        // 22: common.ContainerBlock
+	(*TimestampBlock)(nil),        // 23: common.TimestampBlock
+	(*HeadingBlock)(nil),          // 24: common.HeadingBlock
+	(*timestamppb.Timestamp)(nil), // 25: google.protobuf.Timestamp
 }
 var file_common_proto_depIdxs = []int32{
 	1,  // 0: common.ChannelSource.user:type_name -> common.User
-	2,  // 1: common.MessageEvent.source:type_name -> common.ChannelSource
-	9,  // 2: common.MessageEvent.root_block:type_name -> common.Block
-	1,  // 3: common.PrivateMessageEvent.source:type_name -> common.User
-	9,  // 4: common.PrivateMessageEvent.root_block:type_name -> common.Block
-	2,  // 5: common.MentionEvent.source:type_name -> common.ChannelSource
-	9,  // 6: common.MentionEvent.root_block:type_name -> common.Block
-	2,  // 7: common.CommandEvent.source:type_name -> common.ChannelSource
-	2,  // 8: common.ActionEvent.source:type_name -> common.ChannelSource
-	9,  // 9: common.ActionEvent.root_block:type_name -> common.Block
-	1,  // 10: common.PrivateActionEvent.source:type_name -> common.User
-	9,  // 11: common.PrivateActionEvent.root_block:type_name -> common.Block
-	10, // 12: common.Block.text:type_name -> common.TextBlock
-	11, // 13: common.Block.italics:type_name -> common.ItalicsBlock
-	12, // 14: common.Block.bold:type_name -> common.BoldBlock
-	13, // 15: common.Block.underline:type_name -> common.UnderlineBlock
-	14, // 16: common.Block.strikethrough:type_name -> common.StrikethroughBlock
-	15, // 17: common.Block.inline_code:type_name -> common.InlineCodeBlock
-	16, // 18: common.Block.fenced_code:type_name -> common.FencedCodeBlock
-	17, // 19: common.Block.spoiler:type_name -> common.SpoilerBlock
-	18, // 20: common.Block.list:type_name -> common.ListBlock
-	19, // 21: common.Block.link:type_name -> common.LinkBlock
-	20, // 22: common.Block.blockquote:type_name -> common.BlockquoteBlock
-	22, // 23: common.Block.timestamp:type_name -> common.TimestampBlock
-	21, // 24: common.Block.container:type_name -> common.ContainerBlock
-	23, // 25: common.Block.heading:type_name -> common.HeadingBlock
-	9,  // 26: common.ItalicsBlock.inner:type_name -> common.Block
-	9,  // 27: common.BoldBlock.inner:type_name -> common.Block
-	9,  // 28: common.UnderlineBlock.inner:type_name -> common.Block
-	9,  // 29: common.StrikethroughBlock.inner:type_name -> common.Block
-	9,  // 30: common.SpoilerBlock.inner:type_name -> common.Block
-	9,  // 31: common.ListBlock.inner:type_name -> common.Block
-	9,  // 32: common.LinkBlock.inner:type_name -> common.Block
-	9,  // 33: common.BlockquoteBlock.inner:type_name -> common.Block
-	9,  // 34: common.ContainerBlock.inner:type_name -> common.Block
-	24, // 35: common.TimestampBlock.inner:type_name -> google.protobuf.Timestamp
-	9,  // 36: common.HeadingBlock.inner:type_name -> common.Block
-	37, // [37:37] is the sub-list for method output_type
-	37, // [37:37] is the sub-list for method input_type
-	37, // [37:37] is the sub-list for extension type_name
-	37, // [37:37] is the sub-list for extension extendee
-	0,  // [0:37] is the sub-list for field type_name
+	1,  // 1: common.MessageRef.author:type_name -> common.User
+	2,  // 2: common.MessageEvent.source:type_name -> common.ChannelSource
+	10, // 3: common.MessageEvent.root_block:type_name -> common.Block
+	3,  // 4: common.MessageEvent.reply_to:type_name -> common.MessageRef
+	1,  // 5: common.PrivateMessageEvent.source:type_name -> common.User
+	10, // 6: common.PrivateMessageEvent.root_block:type_name -> common.Block
+	3,  // 7: common.PrivateMessageEvent.reply_to:type_name -> common.MessageRef
+	2,  // 8: common.MentionEvent.source:type_name -> common.ChannelSource
+	10, // 9: common.MentionEvent.root_block:type_name -> common.Block
+	3,  // 10: common.MentionEvent.reply_to:type_name -> common.MessageRef
+	2,  // 11: common.CommandEvent.source:type_name -> common.ChannelSource
+	3,  // 12: common.CommandEvent.reply_to:type_name -> common.MessageRef
+	2,  // 13: common.ActionEvent.source:type_name -> common.ChannelSource
+	10, // 14: common.ActionEvent.root_block:type_name -> common.Block
+	3,  // 15: common.ActionEvent.reply_to:type_name -> common.MessageRef
+	1,  // 16: common.PrivateActionEvent.source:type_name -> common.User
+	10, // 17: common.PrivateActionEvent.root_block:type_name -> common.Block
+	3,  // 18: common.PrivateActionEvent.reply_to:type_name -> common.MessageRef
+	11, // 19: common.Block.text:type_name -> common.TextBlock
+	12, // 20: common.Block.italics:type_name -> common.ItalicsBlock
+	13, // 21: common.Block.bold:type_name -> common.BoldBlock
+	14, // 22: common.Block.underline:type_name -> common.UnderlineBlock
+	15, // 23: common.Block.strikethrough:type_name -> common.StrikethroughBlock
+	16, // 24: common.Block.inline_code:type_name -> common.InlineCodeBlock
+	17, // 25: common.Block.fenced_code:type_name -> common.FencedCodeBlock
+	18, // 26: common.Block.spoiler:type_name -> common.SpoilerBlock
+	19, // 27: common.Block.list:type_name -> common.ListBlock
+	20, // 28: common.Block.link:type_name -> common.LinkBlock
+	21, // 29: common.Block.blockquote:type_name -> common.BlockquoteBlock
+	23, // 30: common.Block.timestamp:type_name -> common.TimestampBlock
+	22, // 31: common.Block.container:type_name -> common.ContainerBlock
+	24, // 32: common.Block.heading:type_name -> common.HeadingBlock
+	10, // 33: common.ItalicsBlock.inner:type_name -> common.Block
+	10, // 34: common.BoldBlock.inner:type_name -> common.Block
+	10, // 35: common.UnderlineBlock.inner:type_name -> common.Block
+	10, // 36: common.StrikethroughBlock.inner:type_name -> common.Block
+	10, // 37: common.SpoilerBlock.inner:type_name -> common.Block
+	10, // 38: common.ListBlock.inner:type_name -> common.Block
+	10, // 39: common.LinkBlock.inner:type_name -> common.Block
+	10, // 40: common.BlockquoteBlock.inner:type_name -> common.Block
+	10, // 41: common.ContainerBlock.inner:type_name -> common.Block
+	25, // 42: common.TimestampBlock.inner:type_name -> google.protobuf.Timestamp
+	10, // 43: common.HeadingBlock.inner:type_name -> common.Block
+	44, // [44:44] is the sub-list for method output_type
+	44, // [44:44] is the sub-list for method input_type
+	44, // [44:44] is the sub-list for extension type_name
+	44, // [44:44] is the sub-list for extension extendee
+	0,  // [0:44] is the sub-list for field type_name
 }
 
 func init() { file_common_proto_init() }
@@ -1725,7 +1902,7 @@ func file_common_proto_init() {
 	if File_common_proto != nil {
 		return
 	}
-	file_common_proto_msgTypes[9].OneofWrappers = []any{
+	file_common_proto_msgTypes[10].OneofWrappers = []any{
 		(*Block_Text)(nil),
 		(*Block_Italics)(nil),
 		(*Block_Bold)(nil),
@@ -1747,7 +1924,7 @@ func file_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_common_proto_rawDesc), len(file_common_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   24,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

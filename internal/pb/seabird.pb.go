@@ -702,6 +702,7 @@ type PerformActionRequest struct {
 	ChannelId     string                 `protobuf:"bytes,1,opt,name=channel_id,json=channelId,proto3" json:"channel_id,omitempty"`
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,4,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	ReplyToId     string                 `protobuf:"bytes,5,opt,name=reply_to_id,json=replyToId,proto3" json:"reply_to_id,omitempty"`
 	Tags          map[string]string      `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -758,6 +759,13 @@ func (x *PerformActionRequest) GetRootBlock() *Block {
 	return nil
 }
 
+func (x *PerformActionRequest) GetReplyToId() string {
+	if x != nil {
+		return x.ReplyToId
+	}
+	return ""
+}
+
 func (x *PerformActionRequest) GetTags() map[string]string {
 	if x != nil {
 		return x.Tags
@@ -767,6 +775,7 @@ func (x *PerformActionRequest) GetTags() map[string]string {
 
 type PerformActionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	MessageId     string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -801,6 +810,13 @@ func (*PerformActionResponse) Descriptor() ([]byte, []int) {
 	return file_seabird_proto_rawDescGZIP(), []int{8}
 }
 
+func (x *PerformActionResponse) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
+
 // PerformActionEvent will be emitted whenever a plugin or other client calls
 // PerformAction. Note that this will be emitted every time PerformAction is
 // called, not when it succeeds. The additional sender param refers to the
@@ -811,6 +827,8 @@ type PerformActionEvent struct {
 	ChannelId     string                 `protobuf:"bytes,2,opt,name=channel_id,json=channelId,proto3" json:"channel_id,omitempty"`
 	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,4,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	MessageId     string                 `protobuf:"bytes,5,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	ReplyToId     string                 `protobuf:"bytes,6,opt,name=reply_to_id,json=replyToId,proto3" json:"reply_to_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -873,12 +891,27 @@ func (x *PerformActionEvent) GetRootBlock() *Block {
 	return nil
 }
 
+func (x *PerformActionEvent) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
+
+func (x *PerformActionEvent) GetReplyToId() string {
+	if x != nil {
+		return x.ReplyToId
+	}
+	return ""
+}
+
 // Perform an action in a private message.
 type PerformPrivateActionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,4,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	ReplyToId     string                 `protobuf:"bytes,5,opt,name=reply_to_id,json=replyToId,proto3" json:"reply_to_id,omitempty"`
 	Tags          map[string]string      `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -935,6 +968,13 @@ func (x *PerformPrivateActionRequest) GetRootBlock() *Block {
 	return nil
 }
 
+func (x *PerformPrivateActionRequest) GetReplyToId() string {
+	if x != nil {
+		return x.ReplyToId
+	}
+	return ""
+}
+
 func (x *PerformPrivateActionRequest) GetTags() map[string]string {
 	if x != nil {
 		return x.Tags
@@ -944,6 +984,7 @@ func (x *PerformPrivateActionRequest) GetTags() map[string]string {
 
 type PerformPrivateActionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	MessageId     string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -978,6 +1019,13 @@ func (*PerformPrivateActionResponse) Descriptor() ([]byte, []int) {
 	return file_seabird_proto_rawDescGZIP(), []int{11}
 }
 
+func (x *PerformPrivateActionResponse) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
+
 // PerformPrivateActionEvent will be emitted whenever a plugin or other client
 // calls PerformPrivateAction. Note that this will be emitted every time
 // PerformPrivateAction is called, not when it succeeds. The additional sender
@@ -988,6 +1036,8 @@ type PerformPrivateActionEvent struct {
 	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,4,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	MessageId     string                 `protobuf:"bytes,5,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	ReplyToId     string                 `protobuf:"bytes,6,opt,name=reply_to_id,json=replyToId,proto3" json:"reply_to_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1050,12 +1100,27 @@ func (x *PerformPrivateActionEvent) GetRootBlock() *Block {
 	return nil
 }
 
+func (x *PerformPrivateActionEvent) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
+
+func (x *PerformPrivateActionEvent) GetReplyToId() string {
+	if x != nil {
+		return x.ReplyToId
+	}
+	return ""
+}
+
 // Send a message to a given a channel.
 type SendMessageRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ChannelId     string                 `protobuf:"bytes,1,opt,name=channel_id,json=channelId,proto3" json:"channel_id,omitempty"`
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,4,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	ReplyToId     string                 `protobuf:"bytes,5,opt,name=reply_to_id,json=replyToId,proto3" json:"reply_to_id,omitempty"`
 	Tags          map[string]string      `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1112,6 +1177,13 @@ func (x *SendMessageRequest) GetRootBlock() *Block {
 	return nil
 }
 
+func (x *SendMessageRequest) GetReplyToId() string {
+	if x != nil {
+		return x.ReplyToId
+	}
+	return ""
+}
+
 func (x *SendMessageRequest) GetTags() map[string]string {
 	if x != nil {
 		return x.Tags
@@ -1121,6 +1193,7 @@ func (x *SendMessageRequest) GetTags() map[string]string {
 
 type SendMessageResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	MessageId     string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1155,6 +1228,13 @@ func (*SendMessageResponse) Descriptor() ([]byte, []int) {
 	return file_seabird_proto_rawDescGZIP(), []int{14}
 }
 
+func (x *SendMessageResponse) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
+
 // SendMessageEvent will be emitted whenever a plugin or other client calls
 // SendMessage. Note that this will be emitted every time SendMessage is
 // called, not when it succeeds. The additional sender param refers to the
@@ -1165,6 +1245,8 @@ type SendMessageEvent struct {
 	ChannelId     string                 `protobuf:"bytes,2,opt,name=channel_id,json=channelId,proto3" json:"channel_id,omitempty"`
 	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,4,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	MessageId     string                 `protobuf:"bytes,5,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	ReplyToId     string                 `protobuf:"bytes,6,opt,name=reply_to_id,json=replyToId,proto3" json:"reply_to_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1227,12 +1309,27 @@ func (x *SendMessageEvent) GetRootBlock() *Block {
 	return nil
 }
 
+func (x *SendMessageEvent) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
+
+func (x *SendMessageEvent) GetReplyToId() string {
+	if x != nil {
+		return x.ReplyToId
+	}
+	return ""
+}
+
 // Send a private message to a given user.
 type SendPrivateMessageRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,4,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	ReplyToId     string                 `protobuf:"bytes,5,opt,name=reply_to_id,json=replyToId,proto3" json:"reply_to_id,omitempty"`
 	Tags          map[string]string      `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1289,6 +1386,13 @@ func (x *SendPrivateMessageRequest) GetRootBlock() *Block {
 	return nil
 }
 
+func (x *SendPrivateMessageRequest) GetReplyToId() string {
+	if x != nil {
+		return x.ReplyToId
+	}
+	return ""
+}
+
 func (x *SendPrivateMessageRequest) GetTags() map[string]string {
 	if x != nil {
 		return x.Tags
@@ -1298,6 +1402,7 @@ func (x *SendPrivateMessageRequest) GetTags() map[string]string {
 
 type SendPrivateMessageResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	MessageId     string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1332,6 +1437,13 @@ func (*SendPrivateMessageResponse) Descriptor() ([]byte, []int) {
 	return file_seabird_proto_rawDescGZIP(), []int{17}
 }
 
+func (x *SendPrivateMessageResponse) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
+
 // SendPrivateMessageEvent will be emitted whenever a plugin or other client
 // calls SendPrivateMessage. Note that this will be emitted every time
 // SendPrivateMessage is called, not when it succeeds.The additional sender
@@ -1342,6 +1454,8 @@ type SendPrivateMessageEvent struct {
 	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
 	RootBlock     *Block                 `protobuf:"bytes,4,opt,name=root_block,json=rootBlock,proto3" json:"root_block,omitempty"`
+	MessageId     string                 `protobuf:"bytes,5,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	ReplyToId     string                 `protobuf:"bytes,6,opt,name=reply_to_id,json=replyToId,proto3" json:"reply_to_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1402,6 +1516,20 @@ func (x *SendPrivateMessageEvent) GetRootBlock() *Block {
 		return x.RootBlock
 	}
 	return nil
+}
+
+func (x *SendPrivateMessageEvent) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
+
+func (x *SendPrivateMessageEvent) GetReplyToId() string {
+	if x != nil {
+		return x.ReplyToId
+	}
+	return ""
 }
 
 // Request to join a channel.
@@ -2296,75 +2424,99 @@ const file_seabird_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
 	"short_help\x18\x02 \x01(\tR\tshortHelp\x12\x1b\n" +
-	"\tfull_help\x18\x03 \x01(\tR\bfullHelp\"\xed\x01\n" +
+	"\tfull_help\x18\x03 \x01(\tR\bfullHelp\"\x8d\x02\n" +
 	"\x14PerformActionRequest\x12\x1d\n" +
 	"\n" +
 	"channel_id\x18\x01 \x01(\tR\tchannelId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12;\n" +
+	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12\x1e\n" +
+	"\vreply_to_id\x18\x05 \x01(\tR\treplyToId\x12;\n" +
 	"\x04tags\x18\x03 \x03(\v2'.seabird.PerformActionRequest.TagsEntryR\x04tags\x1a7\n" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x17\n" +
-	"\x15PerformActionResponse\"\x8d\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"6\n" +
+	"\x15PerformActionResponse\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x01 \x01(\tR\tmessageId\"\xcc\x01\n" +
 	"\x12PerformActionEvent\x12\x16\n" +
 	"\x06sender\x18\x01 \x01(\tR\x06sender\x12\x1d\n" +
 	"\n" +
 	"channel_id\x18\x02 \x01(\tR\tchannelId\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\"\xf5\x01\n" +
+	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x05 \x01(\tR\tmessageId\x12\x1e\n" +
+	"\vreply_to_id\x18\x06 \x01(\tR\treplyToId\"\x95\x02\n" +
 	"\x1bPerformPrivateActionRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12B\n" +
+	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12\x1e\n" +
+	"\vreply_to_id\x18\x05 \x01(\tR\treplyToId\x12B\n" +
 	"\x04tags\x18\x03 \x03(\v2..seabird.PerformPrivateActionRequest.TagsEntryR\x04tags\x1a7\n" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x1e\n" +
-	"\x1cPerformPrivateActionResponse\"\x8e\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"=\n" +
+	"\x1cPerformPrivateActionResponse\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x01 \x01(\tR\tmessageId\"\xcd\x01\n" +
 	"\x19PerformPrivateActionEvent\x12\x16\n" +
 	"\x06sender\x18\x01 \x01(\tR\x06sender\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\"\xe9\x01\n" +
+	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x05 \x01(\tR\tmessageId\x12\x1e\n" +
+	"\vreply_to_id\x18\x06 \x01(\tR\treplyToId\"\x89\x02\n" +
 	"\x12SendMessageRequest\x12\x1d\n" +
 	"\n" +
 	"channel_id\x18\x01 \x01(\tR\tchannelId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x129\n" +
+	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12\x1e\n" +
+	"\vreply_to_id\x18\x05 \x01(\tR\treplyToId\x129\n" +
 	"\x04tags\x18\x03 \x03(\v2%.seabird.SendMessageRequest.TagsEntryR\x04tags\x1a7\n" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x15\n" +
-	"\x13SendMessageResponse\"\x8b\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"4\n" +
+	"\x13SendMessageResponse\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x01 \x01(\tR\tmessageId\"\xca\x01\n" +
 	"\x10SendMessageEvent\x12\x16\n" +
 	"\x06sender\x18\x01 \x01(\tR\x06sender\x12\x1d\n" +
 	"\n" +
 	"channel_id\x18\x02 \x01(\tR\tchannelId\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\"\xf1\x01\n" +
+	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x05 \x01(\tR\tmessageId\x12\x1e\n" +
+	"\vreply_to_id\x18\x06 \x01(\tR\treplyToId\"\x91\x02\n" +
 	"\x19SendPrivateMessageRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12@\n" +
+	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12\x1e\n" +
+	"\vreply_to_id\x18\x05 \x01(\tR\treplyToId\x12@\n" +
 	"\x04tags\x18\x03 \x03(\v2,.seabird.SendPrivateMessageRequest.TagsEntryR\x04tags\x1a7\n" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x1c\n" +
-	"\x1aSendPrivateMessageResponse\"\x8c\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\";\n" +
+	"\x1aSendPrivateMessageResponse\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x01 \x01(\tR\tmessageId\"\xcb\x01\n" +
 	"\x17SendPrivateMessageEvent\x12\x16\n" +
 	"\x06sender\x18\x01 \x01(\tR\x06sender\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12,\n" +
 	"\n" +
-	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\"\xca\x01\n" +
+	"root_block\x18\x04 \x01(\v2\r.common.BlockR\trootBlock\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x05 \x01(\tR\tmessageId\x12\x1e\n" +
+	"\vreply_to_id\x18\x06 \x01(\tR\treplyToId\"\xca\x01\n" +
 	"\x12JoinChannelRequest\x12\x1d\n" +
 	"\n" +
 	"backend_id\x18\x01 \x01(\tR\tbackendId\x12!\n" +

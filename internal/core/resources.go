@@ -23,6 +23,7 @@ func backendUpdatedEvent(b Backend) *pb.Event {
 var idKinds = map[string]string{
 	backendIDPrefix: "backend",
 	channelIDPrefix: "channel",
+	messageIDPrefix: "message",
 	userIDPrefix:    "user",
 }
 

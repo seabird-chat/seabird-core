@@ -12,6 +12,7 @@ const (
 	backendIDPrefix = "sbb"
 	channelIDPrefix = "sbc"
 	groupIDPrefix   = "sbg"
+	messageIDPrefix = "sbm"
 	userIDPrefix    = "sbu"
 	tokenPrefix     = "sbt"
 )

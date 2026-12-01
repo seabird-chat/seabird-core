@@ -25,6 +25,7 @@ const relayQueueSize = 32
 // relay is chat from one member of a group, on its way to another.
 type relay struct {
 	channelID string // the member it's for
+	messageID string // the message being relayed, empty if it has no ID
 	request   *pb.ChatRequest
 }
 
@@ -34,6 +35,10 @@ type chatContent struct {
 	action bool
 	body   *pb.Block // normalized; shared with the published event
 	tags   map[string]string
+
+	// message is the message's ID and the one it replies to, as plugins know
+	// them.
+	message messageRefs
 }
 
 // relayChat copies chat from a channel to the other members of its group, if
@@ -55,9 +60,18 @@ func (s *Server) relayChat(ctx context.Context, from *backend, channel *Channel,
 		if target == nil {
 			continue
 		}
+		// A reply that can't be resolved is relayed as an ordinary message, so it
+		// doesn't stop the rest of the group from getting it.
+		reply, err := s.replyTarget(ctx, target, content.message.replyToID, MessageLocation{ChannelID: member.ID})
+		if err != nil {
+			slogx.FromContext(ctx).WarnContext(ctx, "failed to resolve reply for channel group member",
+				slogx.String("channel_id", member.ID), slogx.Err(err))
+			reply = nil
+		}
 		s.queueRelay(ctx, target, relay{
 			channelID: member.ID,
-			request:   relayRequest(target, member, from.row, content),
+			messageID: content.message.id,
+			request:   relayRequest(target, member, from.row, content, reply),
 		})
 	}
 	return nil
@@ -66,7 +80,10 @@ func (s *Server) relayChat(ctx context.Context, from *backend, channel *Channel,
 // relayRequest is what target is asked to send to member. Backends that show
 // authors themselves are told who it's from, and the rest get the author in
 // the message, with their backend's display name or, failing that, its type.
-func relayRequest(target *backend, member Channel, from *Backend, content chatContent) *pb.ChatRequest {
+// reply is what the relay replies to, if anything.
+func relayRequest(
+	target *backend, member Channel, from *Backend, content chatContent, reply *pb.ReplyTarget,
+) *pb.ChatRequest {
 	if target.features[pb.BackendFeature_BACKEND_FEATURE_AUTHOR] {
 		// Backends never see seabird IDs, so only what describes the author
 		// is passed on.
@@ -81,6 +98,7 @@ func relayRequest(target *backend, member Channel, from *Backend, content chatCo
 				Tags:          content.tags,
 				Author:        author,
 				AuthorBackend: authorBackend,
+				ReplyTo:       reply,
 			}}}
 		}
 		return &pb.ChatRequest{Inner: &pb.ChatRequest_SendMessage{SendMessage: &pb.SendMessageChatRequest{
@@ -90,6 +108,7 @@ func relayRequest(target *backend, member Channel, from *Backend, content chatCo
 			Tags:          content.tags,
 			Author:        author,
 			AuthorBackend: authorBackend,
+			ReplyTo:       reply,
 		}}}
 	}
 
@@ -99,6 +118,7 @@ func relayRequest(target *backend, member Channel, from *Backend, content chatCo
 		Text:      block.GetPlain(),
 		RootBlock: block,
 		Tags:      content.tags,
+		ReplyTo:   reply,
 	}}}
 }
 
@@ -180,7 +200,9 @@ func (s *Server) runRelays(ctx context.Context, b *backend) {
 			if err != nil {
 				logger.WarnContext(ctx, "failed to relay to channel group member",
 					slogx.String("channel_id", r.channelID), slogx.Err(err))
+				continue
 			}
+			s.recordSent(ctx, r.messageID, b.row.ID, MessageLocation{ChannelID: r.channelID}, reply.GetSuccess().GetMessageIds())
 		case <-ctx.Done():
 			return
 		}

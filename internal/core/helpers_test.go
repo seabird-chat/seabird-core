@@ -134,6 +134,13 @@ type testEnv struct {
 func startTestEnv(t *testing.T, configure ...func(*Server)) *testEnv {
 	t.Helper()
 
+	return startTestEnvWithFeatures(t, nil, configure...)
+}
+
+// startTestEnvWithFeatures starts a testEnv whose backend supports features.
+func startTestEnvWithFeatures(t *testing.T, features []pb.BackendFeature, configure ...func(*Server)) *testEnv {
+	t.Helper()
+
 	server := newTestServer(t)
 	for _, f := range configure {
 		f(server)
@@ -147,7 +154,7 @@ func startTestEnv(t *testing.T, configure ...func(*Server)) *testEnv {
 		plugin: pb.NewSeabirdClient(conn),
 		ctx:    pluginContext(t, testToken),
 	}
-	env.backend, env.backendID = env.connectBackend(t, testBackendKey)
+	env.backend, env.backendID = env.connectBackend(t, testBackendKey, features...)
 	env.backend.send(joinEvent(testChannelPath, testChannelPath, ""))
 	// Opening the stream waits until the join has been handled.
 	env.events, _ = env.openEvents(t, nil)
@@ -155,13 +162,15 @@ func startTestEnv(t *testing.T, configure ...func(*Server)) *testEnv {
 	return env
 }
 
-// connectBackend connects a backend, waits until plugins can see it, and
-// returns it with its ID.
-func (e *testEnv) connectBackend(t *testing.T, key backendKey) (*fakeBackend, string) {
+// connectBackend connects a backend that supports features, waits until
+// plugins can see it, and returns it with its ID.
+func (e *testEnv) connectBackend(t *testing.T, key backendKey, features ...pb.BackendFeature) (*fakeBackend, string) {
 	t.Helper()
 
 	f := dialBackend(t, e.conn)
-	f.send(helloEvent(key))
+	hello := helloEvent(key)
+	hello.GetHello().Features = features
+	f.send(hello)
 	e.waitForBackend(t, key, true)
 	return f, e.backendIDFor(t, key)
 }

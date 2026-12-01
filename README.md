@@ -67,13 +67,31 @@ calls its channels and users:
 seabird-core channel list --database-url seabird-core.db
 ```
 
+## Messages and replies
+
+Messages get IDs too, like `sbm_3f9ht1w6q0d2e`. Core gives one to each message
+a backend reports with an ID of its own, such as an IRC msgid or a Discord
+message ID, and to each message a plugin sends. Plugins see the ID of a message
+and of the message it replies to, if any, in chat events, and get the ID of
+what they send in the response. A plugin replies to a message by passing its ID
+as `reply_to_id` when it sends.
+
+Backends that can reply natively are asked to, and the rest send an ordinary
+message. A reply to a message a backend has no copy of, such as one that was
+sent in another channel, is also sent as an ordinary message. Core keeps the
+IDs of messages and who wrote them, never what they said, and doesn't remove
+them. A message relayed through a channel group, or split into several parts by
+its backend, stays one message, so a reply to any copy is a reply to the
+original on every member that has it.
+
 ## Channel groups
 
 A channel group bridges channels across backends, such as an IRC channel and a
 Discord channel, into one conversation. Plugins see the group as a single
 channel with an ID like `sbg_8d3kq0x2m7vnc`, and a member channel's own ID
 refers to its whole group. Chat in any member is relayed to the others, and
-anything a plugin sends to the group goes to every member.
+anything a plugin sends to the group goes to every member. See [Messages and
+replies](#messages-and-replies) for how replies work across a group.
 
 Groups are managed with the `group` subcommands, which take the same
 `--database-url` as `serve`:

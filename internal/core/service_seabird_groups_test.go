@@ -29,7 +29,15 @@ type groupEnv struct {
 func startGroupEnv(t *testing.T, features ...pb.BackendFeature) *groupEnv {
 	t.Helper()
 
-	env := &groupEnv{testEnv: startTestEnv(t)}
+	return startGroupEnvWithIRCFeatures(t, nil, features...)
+}
+
+// startGroupEnvWithIRCFeatures is startGroupEnv with an IRC backend that
+// supports ircFeatures.
+func startGroupEnvWithIRCFeatures(t *testing.T, ircFeatures []pb.BackendFeature, features ...pb.BackendFeature) *groupEnv {
+	t.Helper()
+
+	env := &groupEnv{testEnv: startTestEnvWithFeatures(t, ircFeatures)}
 	env.discord = dialBackend(t, env.conn)
 	hello := helloEvent(discordBackendKey)
 	hello.GetHello().BackendInfo.DisplayName = "Discord"

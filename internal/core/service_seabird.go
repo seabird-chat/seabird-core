@@ -73,28 +73,40 @@ func (s *Server) PerformAction(
 		return nil, err
 	}
 
-	err = s.forwardToChannel(ctx, req.GetChannelId(),
+	if err := s.checkReplyTo(ctx, req.GetReplyToId()); err != nil {
+		return nil, err
+	}
+
+	msg, err := s.newMessageRefs(ctx, req.GetReplyToId())
+	if err != nil {
+		return nil, err
+	}
+
+	err = s.forwardToChannel(ctx, req.GetChannelId(), msg,
 		func(channelID string) *pb.Event {
 			return &pb.Event{Tags: req.GetTags(), Inner: &pb.Event_PerformAction{PerformAction: &pb.PerformActionEvent{
 				Sender:    username,
 				ChannelId: channelID,
 				Text:      block.GetPlain(),
 				RootBlock: block,
+				MessageId: msg.id,
+				ReplyToId: msg.replyToID,
 			}}}
 		},
-		func(member Channel) *pb.ChatRequest {
+		func(member Channel, reply *pb.ReplyTarget) *pb.ChatRequest {
 			return &pb.ChatRequest{Inner: &pb.ChatRequest_PerformAction{PerformAction: &pb.PerformActionChatRequest{
 				ChannelId: member.ExternalID,
 				Text:      block.GetPlain(),
 				RootBlock: block,
 				Tags:      req.GetTags(),
+				ReplyTo:   reply,
 			}}}
 		},
 	)
 	if err != nil {
 		return nil, err
 	}
-	return &pb.PerformActionResponse{}, nil
+	return &pb.PerformActionResponse{MessageId: msg.id}, nil
 }
 
 func (s *Server) PerformPrivateAction(
@@ -112,30 +124,37 @@ func (s *Server) PerformPrivateAction(
 		return nil, err
 	}
 
-	err = s.forward(ctx,
+	if err := s.checkReplyTo(ctx, req.GetReplyToId()); err != nil {
+		return nil, err
+	}
+	msg, err := s.newMessageRefs(ctx, req.GetReplyToId())
+	if err != nil {
+		return nil, err
+	}
+
+	err = s.forward(ctx, req.GetUserId(), msg,
 		&pb.Event{Tags: req.GetTags(), Inner: &pb.Event_PerformPrivateAction{PerformPrivateAction: &pb.PerformPrivateActionEvent{
 			Sender:    username,
 			UserId:    req.GetUserId(),
 			Text:      block.GetPlain(),
 			RootBlock: block,
+			MessageId: msg.id,
+			ReplyToId: msg.replyToID,
 		}}},
-		func() (*backend, *pb.ChatRequest, error) {
-			target, b, err := s.userTarget(ctx, "user_id", req.GetUserId())
-			if err != nil {
-				return nil, nil, err
-			}
-			return b, &pb.ChatRequest{Inner: &pb.ChatRequest_PerformPrivateAction{PerformPrivateAction: &pb.PerformPrivateActionChatRequest{
+		func(target *User, reply *pb.ReplyTarget) *pb.ChatRequest {
+			return &pb.ChatRequest{Inner: &pb.ChatRequest_PerformPrivateAction{PerformPrivateAction: &pb.PerformPrivateActionChatRequest{
 				UserId:    target.ExternalID,
 				Text:      block.GetPlain(),
 				RootBlock: block,
 				Tags:      req.GetTags(),
-			}}}, nil
+				ReplyTo:   reply,
+			}}}
 		},
 	)
 	if err != nil {
 		return nil, err
 	}
-	return &pb.PerformPrivateActionResponse{}, nil
+	return &pb.PerformPrivateActionResponse{MessageId: msg.id}, nil
 }
 
 func (s *Server) SendMessage(
@@ -153,28 +172,39 @@ func (s *Server) SendMessage(
 		return nil, err
 	}
 
-	err = s.forwardToChannel(ctx, req.GetChannelId(),
+	if err := s.checkReplyTo(ctx, req.GetReplyToId()); err != nil {
+		return nil, err
+	}
+	msg, err := s.newMessageRefs(ctx, req.GetReplyToId())
+	if err != nil {
+		return nil, err
+	}
+
+	err = s.forwardToChannel(ctx, req.GetChannelId(), msg,
 		func(channelID string) *pb.Event {
 			return &pb.Event{Tags: req.GetTags(), Inner: &pb.Event_SendMessage{SendMessage: &pb.SendMessageEvent{
 				Sender:    username,
 				ChannelId: channelID,
 				Text:      block.GetPlain(),
 				RootBlock: block,
+				MessageId: msg.id,
+				ReplyToId: msg.replyToID,
 			}}}
 		},
-		func(member Channel) *pb.ChatRequest {
+		func(member Channel, reply *pb.ReplyTarget) *pb.ChatRequest {
 			return &pb.ChatRequest{Inner: &pb.ChatRequest_SendMessage{SendMessage: &pb.SendMessageChatRequest{
 				ChannelId: member.ExternalID,
 				Text:      block.GetPlain(),
 				RootBlock: block,
 				Tags:      req.GetTags(),
+				ReplyTo:   reply,
 			}}}
 		},
 	)
 	if err != nil {
 		return nil, err
 	}
-	return &pb.SendMessageResponse{}, nil
+	return &pb.SendMessageResponse{MessageId: msg.id}, nil
 }
 
 func (s *Server) SendPrivateMessage(
@@ -192,30 +222,37 @@ func (s *Server) SendPrivateMessage(
 		return nil, err
 	}
 
-	err = s.forward(ctx,
+	if err := s.checkReplyTo(ctx, req.GetReplyToId()); err != nil {
+		return nil, err
+	}
+	msg, err := s.newMessageRefs(ctx, req.GetReplyToId())
+	if err != nil {
+		return nil, err
+	}
+
+	err = s.forward(ctx, req.GetUserId(), msg,
 		&pb.Event{Tags: req.GetTags(), Inner: &pb.Event_SendPrivateMessage{SendPrivateMessage: &pb.SendPrivateMessageEvent{
 			Sender:    username,
 			UserId:    req.GetUserId(),
 			Text:      block.GetPlain(),
 			RootBlock: block,
+			MessageId: msg.id,
+			ReplyToId: msg.replyToID,
 		}}},
-		func() (*backend, *pb.ChatRequest, error) {
-			target, b, err := s.userTarget(ctx, "user_id", req.GetUserId())
-			if err != nil {
-				return nil, nil, err
-			}
-			return b, &pb.ChatRequest{Inner: &pb.ChatRequest_SendPrivateMessage{SendPrivateMessage: &pb.SendPrivateMessageChatRequest{
+		func(target *User, reply *pb.ReplyTarget) *pb.ChatRequest {
+			return &pb.ChatRequest{Inner: &pb.ChatRequest_SendPrivateMessage{SendPrivateMessage: &pb.SendPrivateMessageChatRequest{
 				UserId:    target.ExternalID,
 				Text:      block.GetPlain(),
 				RootBlock: block,
 				Tags:      req.GetTags(),
-			}}}, nil
+				ReplyTo:   reply,
+			}}}
 		},
 	)
 	if err != nil {
 		return nil, err
 	}
-	return &pb.SendPrivateMessageResponse{}, nil
+	return &pb.SendPrivateMessageResponse{MessageId: msg.id}, nil
 }
 
 func (s *Server) JoinChannel(
@@ -394,41 +431,50 @@ func (s *Server) RegisteredCommands(
 	return &pb.CommandsResponse{Commands: s.commands.list()}, nil
 }
 
-// forward publishes the event for a request a plugin made, then looks up who to
-// send it to, sends it, and waits for it to be carried out. The event is
-// published every time, whether or not the target can be reached or the request
-// succeeds.
+// forward publishes the event for a request a plugin made to a user, then looks
+// up the user, sends them the request, and waits for it to be carried out. The
+// event is published every time, whether or not the user can be reached or the
+// request succeeds. The IDs the backend gives the message are recorded as
+// copies of msg in its conversation with the user.
 func (s *Server) forward(
-	ctx context.Context, event *pb.Event, request func() (*backend, *pb.ChatRequest, error),
+	ctx context.Context, userID string, msg messageRefs, event *pb.Event,
+	request func(user *User, reply *pb.ReplyTarget) *pb.ChatRequest,
 ) error {
 	if err := s.publish(ctx, event); err != nil {
 		return err
 	}
 
-	b, chatRequest, err := request()
+	user, b, err := s.userTarget(ctx, "user_id", userID)
 	if err != nil {
 		return err
 	}
-	reply, err := s.issueRequest(ctx, b, chatRequest)
+	loc := MessageLocation{UserID: user.ID}
+	replyTo, err := s.replyTarget(ctx, b, msg.replyToID, loc)
+	if err != nil {
+		return err
+	}
+	reply, err := s.issueRequest(ctx, b, request(user, replyTo))
 	if err != nil {
 		return err
 	}
 
-	switch reply.GetInner().(type) {
-	case *pb.ChatEvent_Success:
-		return nil
-	default:
+	success := reply.GetSuccess()
+	if success == nil {
 		return replyError(reply)
 	}
+	s.recordSent(ctx, msg.id, user.BackendID, loc, success.GetMessageIds())
+	return nil
 }
 
 // forwardToChannel publishes the event for a request a plugin made to a
 // channel, then sends a request to every member at once. It succeeds if any
 // member carries it out, and otherwise returns the first failure. A group's
-// failures are logged. The event names the channel as plugins know it, or as the request
-// did if it can't be found, and is published whatever happens.
+// failures are logged. The event names the channel as plugins know it, or as
+// the request did if it can't be found, and is published whatever happens. The
+// IDs each member's backend gives the message are recorded as copies of msg.
 func (s *Server) forwardToChannel(
-	ctx context.Context, id string, event func(channelID string) *pb.Event, request func(member Channel) *pb.ChatRequest,
+	ctx context.Context, id string, msg messageRefs,
+	event func(channelID string) *pb.Event, request func(member Channel, reply *pb.ReplyTarget) *pb.ChatRequest,
 ) error {
 	channel, resolveErr := s.resolveChannel(ctx, "channel_id", id)
 	if resolveErr == nil {
@@ -448,7 +494,7 @@ func (s *Server) forwardToChannel(
 	var wg sync.WaitGroup
 	for i, member := range channel.members {
 		wg.Go(func() {
-			errs[i] = s.sendToMember(ctx, member, request(member))
+			errs[i] = s.sendToMember(ctx, member, msg, request)
 		})
 	}
 	wg.Wait()
@@ -468,20 +514,31 @@ func (s *Server) forwardToChannel(
 
 var errGroupEmpty = status.Error(codes.FailedPrecondition, "channel group has no members")
 
-// sendToMember sends request to a backend channel's backend, and waits for it
-// to be carried out.
-func (s *Server) sendToMember(ctx context.Context, member Channel, request *pb.ChatRequest) error {
+// sendToMember sends a request for msg to a backend channel's backend, and
+// waits for it to be carried out. The backend is told which message of the
+// channel's to reply to, if it can reply.
+func (s *Server) sendToMember(
+	ctx context.Context, member Channel, msg messageRefs, request func(member Channel, reply *pb.ReplyTarget) *pb.ChatRequest,
+) error {
 	b := s.backends.get(member.BackendID)
 	if b == nil {
 		return errBackendNotConnected
 	}
-	reply, err := s.issueRequest(ctx, b, request)
+	loc := MessageLocation{ChannelID: member.ID}
+	replyTo, err := s.replyTarget(ctx, b, msg.replyToID, loc)
 	if err != nil {
 		return err
 	}
-	if _, ok := reply.GetInner().(*pb.ChatEvent_Success); !ok {
+	reply, err := s.issueRequest(ctx, b, request(member, replyTo))
+	if err != nil {
+		return err
+	}
+
+	success := reply.GetSuccess()
+	if success == nil {
 		return replyError(reply)
 	}
+	s.recordSent(ctx, msg.id, member.BackendID, loc, success.GetMessageIds())
 	return nil
 }
 

@@ -243,11 +243,17 @@ func (s *Server) handleChatEvent(ctx context.Context, b *backend, event *pb.Chat
 		if err != nil {
 			return err
 		}
+		id, replyTo, err := s.resolveMessage(ctx, b, channelLocation(channel), source.GetUser(), message.GetId(), message.GetReplyTo())
+		if err != nil {
+			return err
+		}
 		return s.publishAndRelay(ctx, b, &pb.Event{Tags: event.GetTags(), Inner: &pb.Event_Message{Message: &pb.MessageEvent{
 			Source:    source,
 			Text:      block.GetPlain(),
 			RootBlock: block,
-		}}}, channel, chatContent{author: source.GetUser(), body: block, tags: event.GetTags()})
+			Id:        id,
+			ReplyTo:   replyTo,
+		}}}, channel, chatContent{author: source.GetUser(), body: block, tags: event.GetTags(), message: messageRefs{id: id, replyToID: replyTo.GetId()}})
 	case *pb.ChatEvent_PrivateMessage:
 		message := inner.PrivateMessage
 		source, err := s.resolveUser(ctx, b, message.GetSource())
@@ -258,10 +264,16 @@ func (s *Server) handleChatEvent(ctx context.Context, b *backend, event *pb.Chat
 		if err != nil {
 			return err
 		}
+		id, replyTo, err := s.resolveMessage(ctx, b, userLocation(source), source, message.GetId(), message.GetReplyTo())
+		if err != nil {
+			return err
+		}
 		return s.publish(ctx, &pb.Event{Tags: event.GetTags(), Inner: &pb.Event_PrivateMessage{PrivateMessage: &pb.PrivateMessageEvent{
 			Source:    source,
 			Text:      block.GetPlain(),
 			RootBlock: block,
+			Id:        id,
+			ReplyTo:   replyTo,
 		}}})
 	case *pb.ChatEvent_Mention:
 		mention := inner.Mention
@@ -276,11 +288,17 @@ func (s *Server) handleChatEvent(ctx context.Context, b *backend, event *pb.Chat
 		// The backend took out the bot's name, so it's put back for the other
 		// members.
 		relayed := mentionBody(block)
+		id, replyTo, err := s.resolveMessage(ctx, b, channelLocation(channel), source.GetUser(), mention.GetId(), mention.GetReplyTo())
+		if err != nil {
+			return err
+		}
 		return s.publishAndRelay(ctx, b, &pb.Event{Tags: event.GetTags(), Inner: &pb.Event_Mention{Mention: &pb.MentionEvent{
 			Source:    source,
 			Text:      block.GetPlain(),
 			RootBlock: block,
-		}}}, channel, chatContent{author: source.GetUser(), body: relayed, tags: event.GetTags()})
+			Id:        id,
+			ReplyTo:   replyTo,
+		}}}, channel, chatContent{author: source.GetUser(), body: relayed, tags: event.GetTags(), message: messageRefs{id: id, replyToID: replyTo.GetId()}})
 	case *pb.ChatEvent_Action:
 		action := inner.Action
 		source, channel, err := s.resolveSource(ctx, b, action.GetSource())
@@ -291,11 +309,17 @@ func (s *Server) handleChatEvent(ctx context.Context, b *backend, event *pb.Chat
 		if err != nil {
 			return err
 		}
+		id, replyTo, err := s.resolveMessage(ctx, b, channelLocation(channel), source.GetUser(), action.GetId(), action.GetReplyTo())
+		if err != nil {
+			return err
+		}
 		return s.publishAndRelay(ctx, b, &pb.Event{Tags: event.GetTags(), Inner: &pb.Event_Action{Action: &pb.ActionEvent{
 			Source:    source,
 			Text:      block.GetPlain(),
 			RootBlock: block,
-		}}}, channel, chatContent{author: source.GetUser(), action: true, body: block, tags: event.GetTags()})
+			Id:        id,
+			ReplyTo:   replyTo,
+		}}}, channel, chatContent{author: source.GetUser(), action: true, body: block, tags: event.GetTags(), message: messageRefs{id: id, replyToID: replyTo.GetId()}})
 	case *pb.ChatEvent_PrivateAction:
 		action := inner.PrivateAction
 		source, err := s.resolveUser(ctx, b, action.GetSource())
@@ -306,10 +330,16 @@ func (s *Server) handleChatEvent(ctx context.Context, b *backend, event *pb.Chat
 		if err != nil {
 			return err
 		}
+		id, replyTo, err := s.resolveMessage(ctx, b, userLocation(source), source, action.GetId(), action.GetReplyTo())
+		if err != nil {
+			return err
+		}
 		return s.publish(ctx, &pb.Event{Tags: event.GetTags(), Inner: &pb.Event_PrivateAction{PrivateAction: &pb.PrivateActionEvent{
 			Source:    source,
 			Text:      block.GetPlain(),
 			RootBlock: block,
+			Id:        id,
+			ReplyTo:   replyTo,
 		}}})
 
 	// Commands are already split up, so there is no text to normalize. The
@@ -321,11 +351,17 @@ func (s *Server) handleChatEvent(ctx context.Context, b *backend, event *pb.Chat
 			return err
 		}
 		relayed := commandBody(command)
+		id, replyTo, err := s.resolveMessage(ctx, b, channelLocation(channel), source.GetUser(), command.GetId(), command.GetReplyTo())
+		if err != nil {
+			return err
+		}
 		return s.publishAndRelay(ctx, b, &pb.Event{Tags: event.GetTags(), Inner: &pb.Event_Command{Command: &pb.CommandEvent{
 			Source:  source,
 			Command: command.GetCommand(),
 			Arg:     command.GetArg(),
-		}}}, channel, chatContent{author: source.GetUser(), body: relayed, tags: event.GetTags()})
+			Id:      id,
+			ReplyTo: replyTo,
+		}}}, channel, chatContent{author: source.GetUser(), body: relayed, tags: event.GetTags(), message: messageRefs{id: id, replyToID: replyTo.GetId()}})
 
 	default:
 		return status.Errorf(codes.Unimplemented, "chat event %T not implemented", inner)

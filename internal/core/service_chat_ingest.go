@@ -55,6 +55,7 @@ func (s *Server) IngestEvents(stream pb.ChatIngest_IngestEventsServer) (err erro
 	if err != nil {
 		return fmt.Errorf("record backend: %w", err)
 	}
+	s.metrics().initBackend(row.ID)
 	s.backends.activate(b, row)
 	defer s.disconnectBackend(ctx, b)
 
@@ -183,6 +184,8 @@ func (s *Server) receiveEvents(ctx context.Context, b *backend, recv <-chan rece
 // Replies to the backend's requests arrive through here, so it must not wait
 // for a request.
 func (s *Server) handleChatEvent(ctx context.Context, b *backend, event *pb.ChatEvent) error {
+	s.metrics().chatEvents.WithLabelValues(b.row.ID, innerName(event)).Inc()
+
 	switch inner := event.GetInner().(type) {
 	case nil:
 		return status.Error(codes.InvalidArgument, "missing inner event")
@@ -268,7 +271,7 @@ func (s *Server) handleChatEvent(ctx context.Context, b *backend, event *pb.Chat
 		if err != nil {
 			return err
 		}
-		return s.publish(ctx, &pb.Event{Tags: event.GetTags(), Inner: &pb.Event_PrivateMessage{PrivateMessage: &pb.PrivateMessageEvent{
+		return s.publishPrivate(ctx, b, &pb.Event{Tags: event.GetTags(), Inner: &pb.Event_PrivateMessage{PrivateMessage: &pb.PrivateMessageEvent{
 			Source:    source,
 			Text:      block.GetPlain(),
 			RootBlock: block,
@@ -334,7 +337,7 @@ func (s *Server) handleChatEvent(ctx context.Context, b *backend, event *pb.Chat
 		if err != nil {
 			return err
 		}
-		return s.publish(ctx, &pb.Event{Tags: event.GetTags(), Inner: &pb.Event_PrivateAction{PrivateAction: &pb.PrivateActionEvent{
+		return s.publishPrivate(ctx, b, &pb.Event{Tags: event.GetTags(), Inner: &pb.Event_PrivateAction{PrivateAction: &pb.PrivateActionEvent{
 			Source:    source,
 			Text:      block.GetPlain(),
 			RootBlock: block,
@@ -385,6 +388,7 @@ func (s *Server) publish(ctx context.Context, event *pb.Event) error {
 	if err := s.Broker.Publish(ctx, event); err != nil {
 		return fmt.Errorf("publish event: %w", err)
 	}
+	s.metrics().eventsPublished.WithLabelValues(innerName(event)).Inc()
 	return nil
 }
 
@@ -392,6 +396,7 @@ func (s *Server) publish(ctx context.Context, event *pb.Event) error {
 // each channel it was in.
 func (s *Server) disconnectBackend(ctx context.Context, b *backend) {
 	s.backends.deactivate(b)
+	s.abandonRelays(b)
 
 	// The stream has ended by now, but cleaning up still has to happen.
 	ctx = context.WithoutCancel(ctx)
@@ -432,6 +437,9 @@ func (s *Server) publishChannel(ctx context.Context, channel *Channel, changed b
 	if !changed {
 		return nil
 	}
+	// Every new channel is a change.
+	s.metrics().initChannel(*channel)
+
 	updated, err := s.pluginChannelOf(ctx, *channel)
 	if err != nil {
 		return err
@@ -465,11 +473,7 @@ func (s *Server) resolveSource(
 	if err := s.publishChannel(ctx, channel, changed); err != nil {
 		return nil, nil, err
 	}
-	// Plugins know a channel in a group by the group.
-	resolved.ChannelId = channel.ID
-	if channel.GroupID != nil {
-		resolved.ChannelId = *channel.GroupID
-	}
+	resolved.ChannelId = channel.pluginID()
 	return resolved, channel, nil
 }
 
@@ -481,7 +485,20 @@ func (s *Server) publishAndRelay(
 	if err := s.publish(ctx, event); err != nil {
 		return err
 	}
+	if channel != nil {
+		s.metrics().messages.WithLabelValues(channel.pluginID(), sourceChat).Inc()
+		s.metrics().channelMessages.WithLabelValues(channel.ID, directionReceived, resultOK).Inc()
+	}
 	return s.relayChat(ctx, b, channel, content)
+}
+
+// publishPrivate publishes private chat from b.
+func (s *Server) publishPrivate(ctx context.Context, b *backend, event *pb.Event) error {
+	if err := s.publish(ctx, event); err != nil {
+		return err
+	}
+	s.metrics().privateMessages.WithLabelValues(b.row.ID, directionReceived, resultOK).Inc()
+	return nil
 }
 
 // resolveUser returns a user from a backend with the ID plugins use, recording

@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"sync"
 	"time"
 
+	"github.com/belak/x/slogx"
 	"github.com/seabird-chat/seabird-core/internal/pb"
 	"google.golang.org/grpc"
 )
@@ -42,6 +44,9 @@ type Server struct {
 	// Logger defaults to slog.Default().
 	Logger *slog.Logger
 
+	// Version is the version reported in metrics.
+	Version string
+
 	// RequestTimeout is how long requests to backends wait for a reply, and
 	// HelloTimeout is how long a new backend has to introduce itself. Zero
 	// means the matching default.
@@ -53,6 +58,10 @@ type Server struct {
 
 	// startedAt is when Serve began.
 	startedAt time.Time
+
+	// Use metrics() instead, which creates them.
+	metricsOnce  sync.Once
+	metricsValue *metrics
 }
 
 // Serve handles gRPC requests until ctx is canceled or the listener fails. On
@@ -70,6 +79,7 @@ func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
 	if err := s.DB.ResetConnections(context.WithoutCancel(ctx)); err != nil {
 		return fmt.Errorf("reset connections: %w", err)
 	}
+	s.initMetrics(context.WithoutCancel(ctx))
 
 	server := grpc.NewServer(
 		grpc.UnaryInterceptor(s.serveUnary),
@@ -101,6 +111,26 @@ func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
 		return nil
 	}
 	return err
+}
+
+// initMetrics starts the message counters of every known backend and channel.
+// Failing to only makes the metrics less accurate.
+func (s *Server) initMetrics(ctx context.Context) {
+	backends, err := s.DB.ListBackends(ctx, true)
+	if err != nil {
+		s.logger().WarnContext(ctx, "failed to list backends for metrics", slogx.Err(err))
+	}
+	for _, backend := range backends {
+		s.metrics().initBackend(backend.ID)
+	}
+
+	channels, err := s.DB.ListChannels(ctx, "", true)
+	if err != nil {
+		s.logger().WarnContext(ctx, "failed to list channels for metrics", slogx.Err(err))
+	}
+	for _, channel := range channels {
+		s.metrics().initChannel(channel)
+	}
 }
 
 func (s *Server) logger() *slog.Logger {

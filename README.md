@@ -37,6 +37,8 @@ Every flag can also be set with a `SEABIRD_` environment variable:
 - `SEABIRD_BIND_HOST` (optional, defaults to `:11235`) - which host/port to bind
   the gRPC service to. It isn't TLS encrypted, so you may want to put it behind a
   reverse proxy.
+- `SEABIRD_METRICS_BIND_HOST` (optional, off by default) - which host/port to
+  serve metrics on, such as `127.0.0.1:21235` (see below).
 - `SEABIRD_LOG_LEVEL` and `SEABIRD_LOG_FORMAT` (optional, default `info` and
   `json`) - the log level (`debug`, `info`, `warn` or `error`) and format
   (`json`, `pretty` or `text`).
@@ -55,6 +57,15 @@ seabird-core token delete --database-url seabird-core.db 3
 `create` prints the new token, which starts with `sbt_`; `list` never shows
 keys. A name can have several tokens, so a token can be replaced without
 downtime by creating the new one before deleting the old.
+
+## Metrics
+
+With `SEABIRD_METRICS_BIND_HOST` set, core serves metrics in Prometheus format
+at `/metrics` on that address. They cover messages, backends, plugins and RPCs.
+
+The endpoint has no authentication or TLS, so bind it to loopback or a private
+network. Anyone who can reach it can see the names of channels, groups, backends
+and auth tokens, but never who said something or what they said.
 
 ## Backends, channels and users
 

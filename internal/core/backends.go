@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"sync"
+	"time"
 
 	"github.com/seabird-chat/seabird-core/internal/pb"
 	"google.golang.org/grpc/codes"
@@ -173,12 +174,19 @@ func (r *backendRegistry) remove(b *backend) {
 // RequestTimeout.
 func (s *Server) issueRequest(
 	ctx context.Context, b *backend, request *pb.ChatRequest,
-) (*pb.ChatEvent, error) {
+) (reply *pb.ChatEvent, err error) {
+	start := time.Now()
+	defer func() {
+		s.metrics().backendRequests.
+			WithLabelValues(b.row.ID, innerName(request), requestResult(reply, err)).
+			Observe(time.Since(start).Seconds())
+	}()
+
 	ctx, cancel := context.WithTimeout(ctx, s.requestTimeout())
 	defer cancel()
 
 	requestID := rand.Text()
-	reply := b.expectReply(requestID)
+	replies := b.expectReply(requestID)
 	defer b.forget(requestID)
 
 	outgoing := &pb.ChatRequest{Id: requestID, Inner: request.GetInner()}
@@ -192,7 +200,7 @@ func (s *Server) issueRequest(
 	}
 
 	select {
-	case event := <-reply:
+	case event := <-replies:
 		return event, nil
 	case <-b.done:
 		return nil, errBackendDisconnected

@@ -24,6 +24,15 @@ func ungroupedChannel(c Channel) *pluginChannel {
 	return &pluginChannel{id: c.ID, displayName: c.DisplayName, topic: c.Topic, members: []Channel{c}}
 }
 
+// pluginID is the ID plugins know the channel by: its group's if it's in one,
+// otherwise its own.
+func (c Channel) pluginID() string {
+	if c.GroupID != nil {
+		return *c.GroupID
+	}
+	return c.ID
+}
+
 // joined reports whether any member is joined.
 func (c *pluginChannel) joined() bool {
 	for _, member := range c.members {

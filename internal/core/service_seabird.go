@@ -20,6 +20,10 @@ func (s *Server) StreamEvents(
 	req *pb.StreamEventsRequest, stream pb.Seabird_StreamEventsServer,
 ) error {
 	ctx := stream.Context()
+	username, err := authUsername(ctx)
+	if err != nil {
+		return err
+	}
 
 	// Registered all or none, and released however the stream ends.
 	release, err := s.commands.register(req.GetCommands())
@@ -34,6 +38,13 @@ func (s *Server) StreamEvents(
 	}
 	defer sub.Close()
 
+	client := labelValue(username)
+	streams := s.metrics().eventStreams.WithLabelValues(client)
+	streams.Inc()
+	defer streams.Dec()
+	sent := s.metrics().eventsSent.WithLabelValues(client)
+	lagged := s.metrics().eventStreamsLagged.WithLabelValues(client)
+
 	logger := slogx.FromContext(ctx)
 	logger.InfoContext(ctx, "plugin connected",
 		slogx.Any("commands", slices.Sorted(maps.Keys(req.GetCommands()))))
@@ -46,6 +57,7 @@ func (s *Server) StreamEvents(
 			// A plugin that can't keep up is dropped rather than left to miss events
 			// without knowing.
 			logger.WarnContext(ctx, "plugin fell behind reading events, disconnecting")
+			lagged.Inc()
 			return status.Error(codes.Unavailable, "fell behind reading events")
 		}
 		if err != nil {
@@ -55,6 +67,7 @@ func (s *Server) StreamEvents(
 		if err := stream.Send(event); err != nil {
 			return fmt.Errorf("send event: %w", err)
 		}
+		sent.Inc()
 	}
 }
 
@@ -439,12 +452,17 @@ func (s *Server) RegisteredCommands(
 func (s *Server) forward(
 	ctx context.Context, userID string, msg messageRefs, event *pb.Event,
 	request func(user *User, reply *pb.ReplyTarget) *pb.ChatRequest,
-) error {
+) (err error) {
 	if err := s.publish(ctx, event); err != nil {
 		return err
 	}
 
 	user, b, err := s.userTarget(ctx, "user_id", userID)
+	if user != nil {
+		defer func() {
+			s.metrics().privateMessages.WithLabelValues(user.BackendID, directionSent, deliveryResult(err)).Inc()
+		}()
+	}
 	if err != nil {
 		return err
 	}
@@ -486,6 +504,7 @@ func (s *Server) forwardToChannel(
 	if resolveErr != nil {
 		return resolveErr
 	}
+	s.metrics().messages.WithLabelValues(channel.id, sourcePlugin).Inc()
 	if len(channel.members) == 0 {
 		return errGroupEmpty
 	}
@@ -501,6 +520,7 @@ func (s *Server) forwardToChannel(
 
 	// A channel's only failure is returned below, so only groups log.
 	for i, err := range errs {
+		s.metrics().channelMessages.WithLabelValues(channel.members[i].ID, directionSent, deliveryResult(err)).Inc()
 		if err != nil && channel.group {
 			slogx.FromContext(ctx).WarnContext(ctx, "failed to send to channel group member",
 				slogx.String("channel_id", channel.members[i].ID), slogx.Err(err))
@@ -595,7 +615,8 @@ func (s *Server) channelTarget(ctx context.Context, field, id string) (*Channel,
 }
 
 // userTarget looks up the user a plugin's request names in field, and the
-// connected backend they are on.
+// connected backend they are on. If the backend isn't connected, the user is
+// returned with the error.
 func (s *Server) userTarget(ctx context.Context, field, id string) (*User, *backend, error) {
 	if err := checkID(field, id, userIDPrefix); err != nil {
 		return nil, nil, err
@@ -610,7 +631,7 @@ func (s *Server) userTarget(ctx context.Context, field, id string) (*User, *back
 
 	b := s.backends.get(user.BackendID)
 	if b == nil {
-		return nil, nil, errBackendNotConnected
+		return user, nil, errBackendNotConnected
 	}
 	return user, b, nil
 }

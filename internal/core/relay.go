@@ -58,6 +58,7 @@ func (s *Server) relayChat(ctx context.Context, from *backend, channel *Channel,
 		}
 		target := s.backends.get(member.BackendID)
 		if target == nil {
+			s.countRelay(member.ID, resultOffline)
 			continue
 		}
 		// A reply that can't be resolved is relayed as an ordinary message, so it
@@ -181,6 +182,7 @@ func (s *Server) queueRelay(ctx context.Context, target *backend, r relay) {
 	select {
 	case target.relays <- r:
 	default:
+		s.countRelay(r.channelID, resultDropped)
 		slogx.FromContext(ctx).WarnContext(ctx, "relay queue full, dropping relay",
 			slogx.String("channel_id", r.channelID))
 	}
@@ -193,10 +195,17 @@ func (s *Server) runRelays(ctx context.Context, b *backend) {
 	for {
 		select {
 		case r := <-b.relays:
+			// Both cases can be ready, and it's too late to send anything.
+			if ctx.Err() != nil {
+				s.countRelay(r.channelID, resultOffline)
+				return
+			}
+
 			reply, err := s.issueRequest(ctx, b, r.request)
 			if err == nil && reply.GetSuccess() == nil {
 				err = replyError(reply)
 			}
+			s.countRelay(r.channelID, deliveryResult(err))
 			if err != nil {
 				logger.WarnContext(ctx, "failed to relay to channel group member",
 					slogx.String("channel_id", r.channelID), slogx.Err(err))
@@ -207,4 +216,21 @@ func (s *Server) runRelays(ctx context.Context, b *backend) {
 			return
 		}
 	}
+}
+
+// abandonRelays empties b's relay queue once runRelays has stopped, counting
+// what was never sent.
+func (s *Server) abandonRelays(b *backend) {
+	for {
+		select {
+		case r := <-b.relays:
+			s.countRelay(r.channelID, resultOffline)
+		default:
+			return
+		}
+	}
+}
+
+func (s *Server) countRelay(channelID, result string) {
+	s.metrics().channelMessages.WithLabelValues(channelID, directionRelayed, result).Inc()
 }

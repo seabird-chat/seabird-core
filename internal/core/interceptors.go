@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
 	"strings"
 	"time"
 
@@ -43,8 +44,8 @@ func (s *Server) serveStream(
 	})
 }
 
-// serveRPC authenticates the request, runs call, and logs the outcome. The
-// context passed to call carries the username and a logger for the RPC.
+// serveRPC authenticates the request, runs call, and logs and counts the
+// outcome. The context passed to call carries the username and a logger for the RPC.
 //
 // Handlers return either a gRPC status error, which is sent to the client as
 // is, or any other error, which is reported to the client as a generic Internal
@@ -72,7 +73,13 @@ func (s *Server) serveRPC(
 		err = call(ctx)
 	}
 
+	// The client is only known once it has authenticated.
+	countRPC := func(code codes.Code) {
+		s.metrics().rpcs.WithLabelValues(path.Base(method), labelValue(username), code.String()).Inc()
+	}
+
 	if err == nil {
+		countRPC(codes.OK)
 		logger.DebugContext(ctx, "rpc finished",
 			slogx.String("code", codes.OK.String()),
 			slogx.Duration("duration", time.Since(start)),
@@ -91,6 +98,7 @@ func (s *Server) serveRPC(
 		clientErr = st.Err()
 	}
 
+	countRPC(st.Code())
 	logger.LogAttrs(ctx, failedRPCLogLevel(method, st.Code()).Level(), "rpc failed",
 		slogx.String("code", st.Code().String()),
 		slogx.Duration("duration", time.Since(start)),

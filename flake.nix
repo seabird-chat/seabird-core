@@ -33,7 +33,7 @@
               pname = "seabird-core";
               version = "0.6.3-dev";
               src = ./.;
-              vendorHash = "sha256-ZYZ3+s8ptwK/VflUkCgo6pMCtkFR+ppUTq0KYktmKpg=";
+              vendorHash = "sha256-Qk2I5o4ugHU8zvNpVunp2obh80uEDiShoQLkai5Nzus=";
               subPackages = [ "cmd/seabird-core" ];
 
               ldflags = [

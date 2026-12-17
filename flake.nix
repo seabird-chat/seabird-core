@@ -31,7 +31,7 @@
 
             seabird-core = pkgs.buildGoModule rec {
               pname = "seabird-core";
-              version = "0.6.3-dev";
+              version = "0.6.3";
               src = ./.;
               vendorHash = "sha256-Qk2I5o4ugHU8zvNpVunp2obh80uEDiShoQLkai5Nzus=";
               subPackages = [ "cmd/seabird-core" ];
